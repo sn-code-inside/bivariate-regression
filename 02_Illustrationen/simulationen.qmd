@@ -1,0 +1,730 @@
+---
+title: "Simulationen und Illustrationen"
+author: "Marco Giesselmann"
+lang: de
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    code-copy: true
+    theme: cosmo
+    number-sections: true
+    fig-width: 8
+    fig-height: 5
+    include-in-header:
+      text: |
+        <style>
+        pre code { font-size: 0.85em; }
+        </style>
+execute:
+  warning: false
+  message: false
+nocite: |
+    @wickham2016, @R-ggplot2, @R-dplyr, @R-patchwork, @R-here, @R-base
+editor: source
+---
+
+```{r setup}
+#| include: false
+
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+**Hier sind die Skripte zu denjenigen Abbildungen des Bandes „Bivariate Regression und Korrelation“ der Reihe „Quantitative Sozialforschung“ (Springer VS) zusammengefasst, die nicht auf empirischen Daten, sondern auf simulierten Daten beruhen. Sie illustrieren die Erklärungskraft R², den Korrelationskoeffizienten und verschiedene Zusammenhangsformen in idealtypischer Form. Alle Simulationen sind über `set.seed()` reproduzierbar: Der Befehl legt den Startwert des Zufallszahlengenerators fest, sodass bei jedem Durchlauf dieselben Zufallszahlen und damit dieselben Abbildungen entstehen.**
+
+
+## Vorbereitung: Aktivieren der nötigen Packages
+
+```{r}
+#| label: packages
+#| results: hide
+
+# Noch nicht installierte Packages ermitteln und installieren
+  packages     <- c("ggplot2", "dplyr", "patchwork", "here")
+  packages_neu <- packages[!packages %in% installed.packages()[, "Package"]]
+  if (length(packages_neu) > 0) install.packages(packages_neu)
+
+# Packages aktivieren
+  library(ggplot2)   # Visualisierungen   (Wickham, 2016)
+  library(dplyr)     # Datenmanagement    (Wickham, François al., 2026)
+  library(patchwork) # Grafiken anordnen  (Pedersen, 2025)
+  library(here)      # Dateipfade         (Müller, 2025)
+```
+
+Die Grafiken werden in den Unterordner `Abbildungen` des Projektordners exportiert. Den Pfad dorthin setzen wir mit `here()` aus dem gleichnamigen Package zusammen; Ausgangspunkt ist immer der Ordner, in dem die `.Rproj`-Datei liegt.
+
+
+## Das Regressionsprinzip: Minimierung der Quadratsummen
+
+Die Regressionsgerade ist diejenige Gerade, für die die Summe der quadrierten Residuen am kleinsten ist. Die folgende Abbildung macht das sichtbar: Dieselben fünf Punkte werden in neun Teilgrafiken dargestellt, jedes Mal mit einer anderen Geraden. An jedem Punkt liegt das Quadrat seines Residuums als Fläche; die Summe dieser Flächen steht unten rechts in jeder Teilgrafik. Die Geraden sind um den Schwerpunkt der Punktwolke gedreht und unterscheiden sich in der Steigung jeweils um 0,2. Nur in der mittleren Teilgrafik ist die Summe der quadrierten Residuen minimal.
+
+```{r}
+#| label: quadratsummen
+#| fig-width: 8
+#| fig-height: 8
+#| fig-alt: >
+#|   Raster aus neun Teilgrafiken mit denselben fünf Punkten und jeweils einer
+#|   anderen Geraden. An jedem Punkt liegt ein Quadrat, dessen senkrechte Seite
+#|   der Strecke zwischen dem Punkt und dem vorhergesagten Wert auf der Geraden
+#|   entspricht; seine Fläche ist damit das quadrierte Residuum. Die Summe der
+#|   Quadrate steht unten rechts in jeder Teilgrafik. In der
+#|   mittleren Teilgrafik, der bestmöglichen Geraden, ist die Summe mit 2,45 am
+#|   kleinsten, nach außen wächst sie symmetrisch bis 8,85.
+#|   x: x, y: y
+
+# Fünf Punkte und die bestmögliche Gerade
+  punkte <- data.frame(x = 1:5, y = c(2.34, 1.57, 3.38, 5.13, 4.52))
+  fit_kq <- lm(y ~ x, data = punkte)
+  b1_kq  <- coef(fit_kq)[["x"]]
+
+# Neun Geraden, um den Schwerpunkt gedreht, Steigung in Schritten von 0,2
+  # Die Drehung um den Schwerpunkt hält die Quadratsumme vergleichbar: Sie
+  # wächst dann allein mit der Abweichung der Steigung, und dies quadratisch
+  abweichungen <- seq(0.8, -0.8, by = -0.2)
+
+# Achsenbereiche; coord_fixed() unten skaliert beide Achsen gleich, damit die
+# Quadrate auch im Bild Quadrate sind.
+  x_bereich <- c(-1.4, 7.3)
+  y_bereich <- c(-0.1, 6.9)
+
+# Für jede Gerade die Vorhersagen und die Residuen berechnen
+  quadrate <- bind_rows(lapply(seq_along(abweichungen), function(i) {
+    steigung   <- b1_kq + abweichungen[i]
+    vorhersage <- mean(punkte$y) + steigung * (punkte$x - mean(punkte$x))
+    # Ausrichtung der Quadrate, nötig für das letzte Panel, damit sich die
+    # Quadrate nicht überschneiden.
+    oberhalb <- punkte$y >= vorhersage
+    richtung <- if (steigung > 0.1) {
+      ifelse(oberhalb, -1, 1)
+    } else {
+      # ave() berechnet das Mittel der x-Werte je Gruppe
+      ifelse(punkte$x < ave(punkte$x, oberhalb, FUN = mean), -1, 1)
+    }
+    data.frame(panel      = i,
+               x          = punkte$x,
+               y          = punkte$y,
+               vorhersage = vorhersage,
+               seite      = abs(punkte$y - vorhersage),
+               richtung   = richtung)
+  }))
+
+# Die neun Geraden selbst (Konstante so, dass sie durch den Schwerpunkt gehen)
+  geraden <- data.frame(
+    panel     = seq_along(abweichungen),
+    steigung  = b1_kq + abweichungen,
+    konstante = mean(punkte$y) - (b1_kq + abweichungen) * mean(punkte$x))
+
+# Hilfsfunktion: Zahl mit Dezimalkomma
+  # Vorkommastelle im Mathe-Modus, Komma und Nachkommastellen als Zeichenkette
+  komma <- function(z) {
+    w <- formatC(z, format = "f", digits = 2, decimal.mark = ",")
+    paste0(sub(",.*", "", w), "*','*'", sub(".*,", "", w), "'")
+  }
+
+# Quadratsumme je Teilgrafik; die mittlere wird hervorgehoben
+  summen <- quadrate |>
+    group_by(panel) |>
+    summarise(sigma = sum(seite^2), .groups = "drop") |>
+    mutate(label = paste0("Sigma == ", komma(sigma)),
+           farbe = ifelse(panel == 5, "red4", "black"))
+
+# x_rand ist die dem Punkt gegenüberliegende Ecke des Quadrats; nötig, damit
+# sich die Quadrate im letzten Panel nicht überschneiden
+  quadrate <- mutate(quadrate,
+                     x_rand = x + richtung * seite,
+                     label  = paste0(komma(seite), "^2"))
+  bestes   <- data.frame(panel = 5)
+
+# Neun Teilgrafiken im 3 × 3-Raster
+  ggplot(punkte, aes(x = x, y = y)) +
+    # Rahmen und Titel der bestmöglichen Geraden
+    geom_rect(data = bestes, inherit.aes = FALSE,
+              aes(xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf),
+              fill = NA, colour = "black", linewidth = 1.1) +
+    geom_text(data = bestes, inherit.aes = FALSE, x = 3, y = 6.4,
+              label = "Bestmögliche Gerade", colour = "red4", size = 4.4) +
+    # Quadrate zu den Residuen, ohne Überschneidung mit Geraden
+    geom_rect(data = quadrate, inherit.aes = FALSE,
+              aes(xmin = pmin(x, x_rand),
+                  xmax = pmax(x, x_rand),
+                  ymin = pmin(y, vorhersage),
+                  ymax = pmax(y, vorhersage)),
+              fill = NA, colour = "darkgreen", linewidth = 0.3) +
+    # Beschriftung innerhalb des Quadrats; seite^3 lässt die Schrift stärker
+    # wachsen als die Seitenlänge, kleine Quadrate erhalten kleine Beschriftungen
+    geom_text(data = quadrate, inherit.aes = FALSE, parse = TRUE,
+              aes(x = (x + x_rand) / 2,
+                  y = (y + vorhersage) / 2,
+                  label = label,
+                  size = seite^3)) +
+    scale_size(range = c(1.2, 4), guide = "none") +
+    geom_abline(data = geraden, linewidth = 0.4, colour = "blue",
+                aes(slope = steigung, intercept = konstante)) +
+    geom_point(size = 1.6) +
+    # Quadratsumme unten rechts in jeder Teilgrafik
+    geom_text(data = summen, inherit.aes = FALSE, parse = TRUE, hjust = 1,
+              aes(x = 7.2, y = 0.3, label = label, colour = farbe),
+              size = 4.4) +
+    scale_colour_identity() +
+    facet_wrap(~ panel, nrow = 3) +
+    coord_fixed(ratio = 1, xlim = x_bereich, ylim = y_bereich,
+                expand = FALSE) +
+    scale_x_continuous(breaks = 1:5) +
+    theme_bw() +
+    labs(
+      title = "Das Regressionsprinzip: Quadratsummen-Minimierung",
+      x     = "x",
+      y     = "y"
+    ) +
+    theme(
+      strip.text         = element_blank(),   # Nummern der Teilgrafiken
+      strip.background   = element_blank(),
+      panel.grid.minor.x = element_blank(),
+      plot.title         = element_text(size = 16, hjust = 0)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb3.1.png"),
+         width = 20, height = 17, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb3.1.eps"),
+         width = 20, height = 17, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb3.1.pdf"),
+         width = 20, height = 17, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Erklärungskraft: unterschiedliches R² bei identischem Regressionskoeffizienten
+
+Die drei folgenden Punktwolken beruhen auf derselben Regressionsgeraden ($y = 35 + 2x$) und unterscheiden sich nur in der Streuung der Residuen. Der Regressionskoeffizient $b_1$ ist in allen drei Fällen identisch, das R² sinkt jedoch von der Teilgrafik links zu derjenigen ganz rechts deutlich. Die Abbildung illustriert damit, dass Steigung und Erklärungskraft zwei verschiedene Eigenschaften eines Zusammenhangs sind.
+
+```{r}
+#| label: r2_daten
+
+# Daten simulieren: gleiche Gerade, drei verschiedene Streuungen
+  # set.seed() sorgt dafür, dass immer die gleichen Zufallszahlen generiert werden
+  set.seed(23)
+  n <- 100
+  x <- runif(n, 0, 20)  # gleichverteilte x-Werte zwischen 0 und 20
+  y <- 35 + 2 * x       # y-Werte auf der Geraden (ohne Streuung)
+
+  simulation <- data.frame(
+    x  = x,
+    y  = y,
+    y1 = y + rnorm(n, 0, 1),  # geringe Streuung
+    y2 = y + rnorm(n, 0, 5),  # mittlere Streuung
+    y3 = y + rnorm(n, 0, 20)  # starke Streuung
+  )
+
+# R² der drei Modelle berechnen
+  r2 <- c(summary(lm(y1 ~ x, data = simulation))$r.squared,
+          summary(lm(y2 ~ x, data = simulation))$r.squared,
+          summary(lm(y3 ~ x, data = simulation))$r.squared)
+  round(r2, 2)
+```
+
+Da sich die drei Teilgrafiken nur in der abgebildeten Variablen und im R² unterscheiden, können wir eine Funktion `streuungsplot` definieren, um die Grafiken nach dem gleichen Muster mit `ggplot` zu erstellen und müssen den Code so nicht für jede einzelne Teilgrafik aufführen.
+
+```{r}
+#| label: r2_grafiken
+#| fig-alt: >
+#|   Drei Punktwolken nebeneinander mit jeweils identischer
+#|   Regressionsgerade, aber zunehmender Streuung von links nach rechts; die
+#|   Beschriftungen nennen R²-Werte von 0,99, 0,85 und 0,24.
+
+# Funktion für eine einzelne Teilgrafik
+  # variable: Name der y-Variablen, r_quadrat: zugehöriges R²
+  # .data[[]] bezieht sich innerhalb des ggplot-Befehls
+  # auf den darin geladenen Datensatz (hier: simulation)
+  streuungsplot <- function(variable, r_quadrat) {
+    ggplot(simulation, aes(x = x, y = .data[[variable]])) +
+      geom_point(size = 2) +
+      geom_line(aes(y = y), color = "red") +  # Regressionsgerade (per Konstruktion)
+      ylim(0, 110) +
+      # format() mit decimal.mark setzt das Dezimalkomma in der Beschriftung
+      annotate("text", x = 17, y = 25, color = "red",  size = 8,
+               label = expression(b[1] == 2)) +
+      annotate("text", x = 16, y = 13, color = "blue", size = 8,
+               parse = TRUE,
+               label = paste0("R^2 == '", format(round(r_quadrat, 2),
+                                                 decimal.mark = ","), "'")) +
+      theme_bw() +
+      labs(x = "x", y = variable)
+  }
+
+# Die drei Teilgrafiken nebeneinander (mit patchwork)
+  streuungsplot("y1", r2[1]) +
+  streuungsplot("y2", r2[2]) +
+  streuungsplot("y3", r2[3])
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb6.1.png"),
+         width = 30, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb6.1.eps"),
+         width = 30, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb6.1.pdf"),
+         width = 30, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Der Korrelationskoeffizient r
+
+Die neun Punktwolken zeigen Zusammenhänge mit vorgegebener Korrelation, von $r = -1$ (perfekt negativ) über $r = 0$ (kein linearer Zusammenhang) bis $r = 1$ (perfekt positiv). Die Punktwolken beruhen auf denselben x-Werten und die korrespondierenden y-Werte werden so konstruiert, dass sie die gewünschte Korrelation aufweisen.
+
+```{r}
+#| label: korrelation_daten
+
+# x-Werte simulieren und auf den Bereich [−5; 5] skalieren
+  set.seed(124)
+  n <- 200
+  x <- rnorm(n)
+  x <- x - mean(x)            # zentrieren: Mittelwert = 0
+  x <- 5 * (x / max(abs(x)))  # skalieren: maximaler Betrag = 5
+
+# Funktion: erzeugt y-Werte mit exakt der gewünschten Korrelation zu x
+  # Bei |r| = 1 liegen alle Punkte auf einer Geraden; sonst wird eine von x
+  # unabhängige Zufallskomponente (z) beigemischt mit Gewicht r
+  y_mit_korrelation <- function(x, r, y_max = 3) {
+    if (abs(r) == 1) {
+      y <- r * x
+      y <- y * (y_max / max(abs(y)))
+      return(y)
+    }
+    z <- rnorm(length(x))
+    z <- z - mean(z)                      # zentrieren
+    z <- z - (sum(x * z) / sum(x^2)) * x  # von x unabhängig machen
+    z <- z * (sd(x) / sd(z))              # auf die Streuung von x bringen
+    y <- r * x + sqrt(1 - r^2) * z
+    y * (y_max / max(abs(y)))
+  }
+
+# Die neun gewünschten Korrelationen (zeilenweise von links oben nach rechts unten)
+  korrelationen <- c(-1.00, -0.95, -0.80,
+                     -0.50,  0.00,  0.50,
+                      0.80,  0.95,  1.00)
+
+
+# Für jede Korrelation einen Datensatz erzeugen und zusammenfügen
+  # lapply() wendet die Funktion auf jedes Element an, bind_rows() fügt die
+  # entstehenden Datensätze untereinander zusammen
+  daten <- bind_rows(lapply(seq_along(korrelationen), function(i) {
+    data.frame(panel = i,
+               r     = korrelationen[i],
+               x     = x,
+               y     = y_mit_korrelation(x, korrelationen[i]))
+  }))
+
+# Beschriftung je Teilgrafik: r kursiv, Dezimalkomma, echtes Minuszeichen
+  # Vorzeichen und Vorkommastelle bleiben im Mathe-Modus,
+  # Komma und Nachkommastellen kommen als Zeichenkette dazu
+  werte <- formatC(korrelationen, format = "f", digits = 2, decimal.mark = ",")
+
+  beschriftung <- data.frame(
+    panel = seq_along(korrelationen),
+    x     = ifelse(seq_along(korrelationen) <= 4,  4.8, -4.8),
+    y     = 4.8,
+    hjust = ifelse(seq_along(korrelationen) <= 4,    1,    0),
+    label = paste0("italic(r) == ", sub(",.*", "", werte),
+                   "*','*'", sub(".*,", "", werte), "'")
+  )
+```
+
+```{r}
+#| label: korrelation_grafik
+#| fig-width: 7
+#| fig-height: 7
+#| fig-alt: >
+#|   Raster aus neun Grafiken mit Punktwolken mit vorgegebenen Korrelationen von minus
+#|   1 bis plus 1; von den perfekten Geraden an den Rändern werden die Wolken zur Mitte
+#|   hin zunehmend rund.
+
+# Neun Punktwolken im 3 × 3-Raster
+  ggplot(daten, aes(x = x, y = y)) +
+    geom_point(size = 0.8) +
+    # parse = TRUE: Beschriftung wird als mathematischer Ausdruck gelesen
+    geom_text(data = beschriftung, aes(x = x, y = y, label = label, hjust = hjust),
+              inherit.aes = FALSE, parse = TRUE, vjust = 1, size = 4.6) +
+    # facet_wrap() zeichnet je Wert von panel eine eigene Teilgrafik
+    facet_wrap(~ panel, nrow = 3) +
+    # coord_fixed(): gleiche Skalierung auf beiden Achsen, damit die Wolken
+    # nicht verzerrt erscheinen
+    coord_fixed(ratio = 1, xlim = c(-5, 5), ylim = c(-5, 5), expand = FALSE) +
+    scale_x_continuous(breaks = c(-5, 0, 5)) +
+    scale_y_continuous(breaks = c(-5, 0, 5)) +
+    theme_bw() +
+    labs(
+      title = expression("Der Korrelationskoeffizient " * italic(r)),
+      x     = "x",
+      y     = "y"
+    ) +
+    theme(
+      strip.text       = element_blank(),   # Beschriftung der Teilgrafiken
+      strip.background = element_blank(),
+      axis.title       = element_text(size = 10),
+      # hjust/vjust: Überlappung der Achsenbeschriftung verhindern
+      axis.text.x      = element_text(size = 8, hjust = c(0.2, 0.5, 0.8)),
+      axis.text.y      = element_text(size = 8, vjust = c(0.2, 0.5, 0.8)),
+      panel.spacing    = unit(6, "pt"),
+      plot.title       = element_text(size = 19, hjust = 0)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb6.6.svg"),
+         width = 18, height = 18, units = "cm", device = svg)
+  ggsave(filename = here("Abbildungen", "Abb6.6.eps"),
+         width = 18, height = 18, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb6.6.pdf"),
+         width = 18, height = 18, units = "cm",
+         device = cairo_pdf)
+```
+
+Zur Kontrolle vergleichen wir die tatsächlichen Korrelationen und Regressionskoeffizienten der simulierten Daten mit den von uns vorgegebenen Werten.
+
+```{r}
+#| label: korrelation_kontrolle
+
+# Korrelation und Steigung je Teilgrafik berechnen (auf drei Stellen gerundet)
+  daten |>
+    group_by(panel, r) |>
+    summarise(r_daten = round(cor(x, y), 3),
+              b1      = round(coef(lm(y ~ x))[2], 3),
+              .groups = "drop")
+```
+
+
+## Formen von Zusammenhängen
+
+Die drei folgenden Punktwolken illustrieren die Zusammenhangsformen, die im Buch (vgl. Abb. 7.2) unterschieden werden: den linearen, den parabolischen und den asymptotischen Zusammenhang. Sie beruhen auf simulierten Daten, da somit die idealtypische Form direkt modelliert und dargestellt werden kann.
+
+```{r}
+#| label: formen_daten
+
+# (a) Linearer Zusammenhang: konstante Steigung
+  set.seed(15)
+  n <- 60
+  x <- seq(1, 50, length.out = n)
+  daten_linear <- data.frame(x = x, y = x + rnorm(n, mean = 0, sd = 8))
+
+# (b) Parabolischer Zusammenhang: die Tendenz kehrt sich um
+  set.seed(4)
+  n <- 40
+  x <- seq(10, 50, length.out = n)
+  daten_parabel <- data.frame(x = x,
+                              y = -10 + 4 * x - 0.07 * x^2 + rnorm(n, 0, 3))
+  daten_parabel <- filter(daten_parabel, x < 48)  # rechten Rand abschneiden
+
+# (c) Asymptotischer Zusammenhang: die Steigung nimmt ab
+  set.seed(98)
+  # Zwei Wertebereiche kombinieren, damit der steile Anfangsbereich
+  # dichter besetzt ist als der flache Verlauf danach
+  x <- c(seq(1, 8, length.out = 10), seq(1, 150, length.out = 40))
+  daten_log <- data.frame(x = x,
+                          y = 73 + 1.3 * log(x) + rnorm(length(x), 0, 0.5))
+  daten_log <- filter(daten_log, x < 123)
+```
+
+Da sich die drei Teilgrafiken nur in den Daten und in der Beschriftung unterscheiden, lassen sich die Grafiken auch hier mittels einer Funktion erstellen.
+
+```{r}
+#| label: formen_grafik
+#| fig-width: 11
+#| fig-height: 4
+#| fig-alt: >
+#|   Drei Punktwolken nebeneinander ohne Achsenwerte: (a) linearer, (b) parabolischer
+#|   und (c) asymptotischer Zusammenhang.
+
+# Funktion für eine einzelne Teilgrafik
+  formenplot <- function(daten, titel, untertitel) {
+    ggplot(daten, aes(x = x, y = y)) +
+      geom_point(size = 5, alpha = 0.5) +
+      theme_bw() +
+      labs(title = titel, subtitle = untertitel, x = "x", y = "y") +
+      theme(
+        plot.title    = element_text(size = 16),
+        plot.subtitle = element_text(face = "italic", size = 10),
+        axis.title.x  = element_text(size = 15),
+        axis.title.y  = element_text(size = 15),
+        axis.text     = element_blank(),   # Achsenwerte ausblenden
+        axis.ticks    = element_blank()    # Achsenticks ausblenden
+      )
+  }
+
+# Die drei Teilgrafiken nebeneinander
+  formenplot(daten_linear,  "(a) Linearer Zusammenhang",
+             "Die Punktwolke folgt einer konstanten Steigung") +
+  formenplot(daten_parabel, "(b) Parabolischer Zusammenhang",
+             "Die Tendenz des Zusammenhangs kehrt sich um") +
+    scale_y_continuous(limits = c(15, NA)) +   # wirkt auf Grafik (b)
+  formenplot(daten_log,     "(c) Asymptotischer Zusammenhang",
+             "Die Steigung der Punktwolke erschöpft sich")
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb7.2.png"),
+         width = 29, height = 10, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb7.2.eps"),
+         width = 29, height = 10, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb7.2.pdf"),
+         width = 29, height = 10, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Die bestmögliche quadratische Funktion
+
+Die Regression sucht unter allen quadratischen Funktionen diejenige, die am besten zu den Daten passt. Die folgende Abbildung stellt die geschätzte Funktion (rot) einigen anderen quadratischen Funktionen gegenüber: Sie unterscheiden sich in der Öffnung der Parabel, in der Richtung der Öffnung und in der Position des Scheitelpunkts.
+
+```{r}
+#| label: quadratische_funktionen
+#| fig-width: 9
+#| fig-height: 6
+#| fig-alt: >
+#|   Punktwolke mit der zugehörigen geschätzten Parabel und mehreren weiteren
+#|   quadratischen Funktionen, die sich in Öffnung, Richtung und Scheitelpunkt
+#|   unterscheiden.
+
+# Daten simulieren und quadratisches Modell schätzen
+  set.seed(4)
+  n <- 40
+  x <- seq(10, 50, length.out = n)
+  daten_quad <- data.frame(x = x, y = -10 + 4 * x - 0.07 * x^2 + rnorm(n, 0, 3))
+  daten_quad <- filter(daten_quad, x < 48)
+
+  fit_quad <- lm(y ~ x + I(x^2), data = daten_quad)
+  b <- coef(fit_quad)
+
+# Scheitelpunkt der geschätzten Parabel: x = -b1 / (2 * b2)
+  scheitel_x <- -b[2] / (2 * b[3])
+  scheitel_y <- predict(fit_quad, newdata = data.frame(x = scheitel_x))
+
+# Funktionswerte für die Kurven über einen erweiterten Wertebereich
+  x_werte <- seq(-40, 60, length.out = 1000)
+  kurven  <- data.frame(
+    x            = x_werte,
+    geschaetzt   = b[1] + b[2] * x_werte + b[3] * x_werte^2,  # rote Kurve
+    einfach      = x_werte^2,                                 # y = x²
+    flach        = 0.07 * x_werte^2,                          # flacher geöffnet
+    verschoben   = scheitel_y + b[3] * x_werte^2,             # gleiche Öffnung,
+                                                              # Scheitel verschoben
+    umgekehrt    = -x_werte^2                                 # nach unten geöffnet
+  )
+
+# Punktwolke mit den fünf Funktionen
+  ggplot(daten_quad, aes(x = x, y = y)) +
+    geom_point(size = 4, alpha = 0.5) +
+    geom_line(data = kurven, aes(y = geschaetzt), color = "red", linewidth = 1.2) +
+    geom_line(data = kurven, aes(y = einfach),    linetype = "dotted") +
+    geom_line(data = kurven, aes(y = flach),      linetype = "dashed") +
+    geom_line(data = kurven, aes(y = verschoben), linetype = "dotdash") +
+    geom_line(data = kurven, aes(y = umgekehrt),  linetype = "dotted") +
+    # Beschriftung der Kurven (Positionen manuell setzen)
+    annotate("text", x =  50.0, y =  20, hjust = 0, size = 4.5, color = "red",
+             label = "y = −10 + 4x − 0,07x²") +
+    annotate("text", x = -17.5, y =  60, hjust = 0, size = 4.5, label = "y = x²") +
+    annotate("text", x = -47.5, y =  10, hjust = 0, size = 4.5,
+             label = "y = 50 − 0,07x²") +
+    annotate("text", x =   6.0, y = -20, hjust = 0, size = 4.5, label = "y = −x²") +
+    annotate("text", x =  32.5, y =  70, hjust = 0, size = 4.5, label = "y = 0,07x²") +
+    # Koordinatenachsen durch den Ursprung
+    geom_hline(yintercept = 0, linewidth = 0.8) +
+    geom_vline(xintercept = 0, linewidth = 0.8) +
+    scale_x_continuous(limits = c(-50, 82)) +
+    scale_y_continuous(limits = c(-40, 82)) +
+    theme_bw() +
+    labs(x = "x", y = "y") +
+    theme(
+      panel.grid.major = element_blank(),
+      panel.grid.minor = element_blank(),
+      axis.text        = element_text(size = 13)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb7.5.png"),
+         width = 20, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb7.5.eps"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb7.5.pdf"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Beispiele logarithmischer Funktionen
+
+Dieselbe Gegenüberstellung für die logarithmische Funktion: Die geschätzte Kurve (rot) und vier weitere logarithmische Funktionen, die sich in der Steilheit und in der Richtung unterscheiden.
+
+```{r}
+#| label: logarithmische_funktionen
+#| fig-width: 9
+#| fig-height: 6
+#| fig-alt: >
+#|   Punktwolke mit der zugehörigen geschätzten logarithmischen Kurve und vier weiteren
+#|   logarithmischen Funktionen, die steiler, flacher oder fallend verlaufen.
+
+# Daten simulieren und logarithmisches Modell schätzen
+  set.seed(5)
+  n <- 40
+  x <- seq(1, 30, length.out = n)   # Start bei 1, da ln(0) nicht definiert ist
+  daten_log2 <- data.frame(x = x, y = 5 + 6 * log(x) + rnorm(n, 0, 2))
+
+  fit_log <- lm(y ~ log(x), data = daten_log2)
+  b <- coef(fit_log)
+
+# Funktionswerte für die Kurven
+  x_werte <- seq(1, 60, length.out = 1000)
+  kurven  <- data.frame(
+    x          = x_werte,
+    geschaetzt = b[1] + b[2] * log(x_werte),   # rote Kurve
+    steiler    = b[1] + 12 * log(x_werte),
+    flacher    = b[1] +  1 * log(x_werte),
+    ohne_kons  =         log(x_werte),
+    negativ    = 23 - b[2] * log(x_werte)
+  )
+
+# Punktwolke mit den fünf Funktionen
+  ggplot(daten_log2, aes(x = x, y = y)) +
+    geom_point(size = 4, alpha = 0.5) +
+    geom_line(data = kurven, aes(y = geschaetzt), color = "red", linewidth = 1.2) +
+    geom_line(data = kurven, aes(y = steiler),   linetype = "dashed") +
+    geom_line(data = kurven, aes(y = flacher),   linetype = "dashed") +
+    geom_line(data = kurven, aes(y = ohne_kons), linetype = "dashed") +
+    geom_line(data = kurven, aes(y = negativ),   linetype = "dotted") +
+    # Beschriftung der Kurven (Positionen manuell gesetzt)
+    annotate("text", x = 8.5, y = 22.6, hjust = 0, size = 4.5, color = "red",
+             label = "y = 5 + 6 · ln(x)") +
+    annotate("text", x = 4.4, y = 33.6, hjust = 0, size = 4.5,
+             label = "y = 5 + 12 · ln(x)") +
+    annotate("text", x = 8.6, y = 10.9, hjust = 0, size = 4.5,
+             label = "y = 23 − 6 · ln(x)") +
+    annotate("text", x = 3.0, y =  4.5, hjust = 0, size = 4.5,
+             label = "y = 5 + ln(x)") +
+    annotate("text", x = 3.0, y =  0.0, hjust = 0, size = 4.5, label = "y = ln(x)") +
+    scale_x_continuous(limits = c(0, 30)) +
+    scale_y_continuous(limits = c(-5, 40)) +
+    theme_bw() +
+    labs(x = "x", y = "y") +
+    theme(
+      panel.grid.major = element_blank(),
+      panel.grid.minor = element_blank(),
+      axis.text        = element_text(size = 13)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb7.7.png"),
+         width = 20, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb7.7.eps"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb7.7.pdf"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Weitere Zusammenhangsformen
+
+Neben der Geraden, der Parabel und der logarithmischen Kurve gibt es weitere Funktionsformen, die sozialwissenschaftliche Zusammenhänge beschreiben können. Die folgenden Simulationen zeigen drei solcher Zusammenhänge als ergänzenden Ausblick zum Buch. Die Grafiken sind daher etwas einfachere Basis-Grafiken ohne aufwendige Gestaltung.
+
+### S-förmiger Zusammenhang: kubisches Polynom
+
+Ein Polynom dritten Grades lässt sich wie die quadratische Regression mit `lm()` schätzen, indem die Potenzen mit `I()` in die Modellformel aufgenommen werden.
+
+```{r}
+#| label: kubisch
+#| fig-alt: >
+#|   Simulierte Punktwolke mit S-förmiger kubischer Vorhersagekurve.
+
+# Daten simulieren: kubische Funktion mit Störterm
+  set.seed(1)
+  x      <- seq(-3, 3, length.out = 200)
+  y_wahr <- 0.5 * x^3 - x
+  y      <- y_wahr + rnorm(length(x), sd = 1)
+
+# Kubisches Modell schätzen
+  fit_kubisch <- lm(y ~ x + I(x^2) + I(x^3))
+  summary(fit_kubisch)
+
+# Daten und Vorhersagekurve darstellen
+  x_neu <- seq(-3, 3, length.out = 500)
+  y_hat <- predict(fit_kubisch, newdata = data.frame(x = x_neu))
+
+  plot(x, y, pch = 16, col = rgb(0, 0, 0, 0.3),
+       main = "S-förmiger Zusammenhang: kubisches Polynom")
+  lines(x_neu, y_hat, col = "red", lwd = 2)
+```
+
+### Logistischer Zusammenhang
+
+Eine logistische (sigmoide) Kurve steigt zunächst flach, dann steil und nähert sich schließlich einer oberen Grenze. Sie lässt sich nicht mehr durch eine Transformation in eine lineare Form bringen, sondern wird mit `nls()` („nonlinear least squares“) geschätzt. Dieser Befehl benötigt Startwerte für alle Parameter, von denen aus er die Lösung sucht.
+
+```{r}
+#| label: logistisch
+#| fig-alt: >
+#|   Simulierte Punktwolke mit logistischer Vorhersagekurve, die von null auf den
+#|   Grenzwert 5 ansteigt.
+
+# Daten simulieren: logistische Funktion mit Störterm
+  set.seed(123)
+  x      <- seq(-6, 6, length.out = 100)
+  y_wahr <- 5 / (1 + exp(-1.2 * (x - 0)))   # Grenzwert 5, Steigung 1,2
+  y      <- y_wahr + rnorm(length(x), sd = 0.3)
+
+# Logistisches Modell schätzen
+  # L: obere Grenze, k: Steigung, x0: Wendepunkt
+  fit_logistisch <- nls(y ~ L / (1 + exp(-k * (x - x0))),
+                          start   = list(L = 1, k = 1, x0 = 0),
+                          control = list(maxiter = 100))
+  summary(fit_logistisch)
+
+# Daten und Vorhersagekurve darstellen
+  x_neu <- seq(-6, 6, length.out = 200)
+  y_hat <- predict(fit_logistisch, newdata = list(x = x_neu))
+
+  plot(x, y, pch = 16, col = rgb(0, 0, 0, 0.4),
+       main = "Logistischer Zusammenhang", xlab = "x", ylab = "y")
+  lines(x_neu, y_hat, col = "blue", lwd = 2)
+```
+
+### Sigmoider Zusammenhang mit beliebigen Grenzen
+
+Die logistische Funktion lässt sich so erweitern, dass sie zwischen zwei beliebigen Grenzen verläuft, hier zwischen −10 und 100.
+
+```{r}
+#| label: sigmoid_grenzen
+#| fig-alt: >
+#|   Simulierte Punktwolke mit sigmoider Kurve zwischen der unteren Grenze minus 10 und
+#|   der oberen Grenze 100.
+
+# Daten simulieren: sigmoide Funktion zwischen −10 und 100
+  set.seed(1)
+  x      <- seq(-6, 6, length.out = 100)
+  y_wahr <- -10 + (100 - -10) / (1 + exp(-1.2 * (x - 0)))
+  y      <- y_wahr + rnorm(length(x), sd = 2)
+
+# Modell mit unterer und oberer Grenze schätzen
+  fit_sigmoid <- nls(y ~ ymin + (ymax - ymin) / (1 + exp(-k * (x - x0))),
+                       start = list(ymin = -5, ymax = 90, k = 1, x0 = 0))
+  summary(fit_sigmoid)
+
+# Daten und Vorhersagekurve darstellen
+  x_neu <- seq(-6, 6, length.out = 200)
+  y_hat <- predict(fit_sigmoid, newdata = list(x = x_neu))
+
+  plot(x, y, pch = 16, col = rgb(0, 0, 0, 0.4),
+       main = "Sigmoider Zusammenhang mit Grenzen −10 und 100",
+       xlab = "x", ylab = "y")
+  lines(x_neu, y_hat, col = "blue", lwd = 2)
+```
+
+
+## Referenzen {.unnumbered}
+
+::: {#refs}
+:::

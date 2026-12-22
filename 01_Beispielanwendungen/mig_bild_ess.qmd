@@ -1,0 +1,852 @@
+---
+title: "Bildung und Migrationswertschätzung"
+author: "Marco Giesselmann"
+lang: de
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    code-copy: true
+    theme: cosmo
+    number-sections: true
+    fig-width: 8
+    fig-height: 5
+    include-in-header:
+      text: |
+        <style>
+        pre code { font-size: 0.85em; }
+        </style>
+execute:
+  warning: false
+  message: false
+nocite: |
+    @R-haven, @R-dplyr, @R-ggplot2, @wickham2016, @R-here, @R-binsreg, @ggeffects2018, @R-ggeffects, @R-patchwork, @R-base, @ess8
+editor: source
+---
+
+```{r setup}
+#| include: false
+
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+**Hier werden regressionsbasierte Analysen zum Zusammenhang zwischen der Bildung und der Einstellung zur Migration dokumentiert. Die Analysen beruhen auf Daten des European Social Survey (ESS) und haben didaktischen Charakter; sie demonstrieren die Anwendung grundlegender bivariater Regressionstechniken in einem für die sozialwissenschaftliche Praxis typischen Datenszenario (viele Beobachtungen mit Messungen auf diskretem Niveau). Diese Daten (ESS8, Edition 2.3) können niedrigschwellig und kostenlos als Stata-Datei (`ESS8e02_3.dta`) über die [Webseite des ESS](https://ess.sikt.no/) bezogen werden. Die hier dokumentierten Analysen zeichnen im Wesentlichen die Ergebnisse nach, die im Rahmen des Bandes „Bivariate Regression und Korrelation“ der Reihe „Quantitative Sozialforschung“ (Springer VS) didaktisch motiviert werden.**
+
+
+## Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages
+
+```{r}
+#| label: packages
+#| results: hide
+
+# Noch nicht installierte Packages ermitteln und installieren
+  # %in% prüft für jedes Element, ob es in der zweiten Liste vorkommt;
+  # ! kehrt das Ergebnis um (zu: nicht vorkommt)
+  packages     <- c("haven", "dplyr", "ggplot2", "here", "binsreg", "ggeffects")
+  packages_neu <- packages[!packages %in% installed.packages()[, "Package"]]
+  if (length(packages_neu) > 0) install.packages(packages_neu)
+
+# Packages aktivieren
+  library(haven)     # Datenintegration         (Wickham et al., 2025)
+  library(dplyr)     # Datenmanagement          (Wickham, François et al., 2026)
+  library(ggplot2)   # Visualisierungen         (Wickham, 2016)
+  library(here)      # Dateipfade               (Müller, 2025)
+  library(binsreg)   # Binned Scatterplots      (Cattaneo et al., 2026)
+  library(ggeffects) # Vorhersagen aus Modellen (Lüdecke, 2018)
+```
+
+Die Daten liegen im Unterordner `Daten` des Projektordners. Den Pfad dorthin setzen wir mit `here()` aus dem gleichnamigen Package zusammen: `here("Daten", "ESS8e02_3.dta")` erzeugt auf jedem Betriebssystem den korrekten Pfad, ein `setwd()` mit einem absoluten Pfad wird damit überflüssig. Ausgangspunkt ist dabei immer der Projektordner, also der Ordner, in dem die `.Rproj`-Datei liegt.
+
+```{r}
+#| label: daten_einlesen
+#| results: hide
+
+# Daten einlesen
+  ess8 <- read_dta(here("Daten", "ESS8e02_3.dta"))
+```
+
+::: {.callout-note}
+Achtung: Die hier vorgestellte Routine ist auf einen Ausgangsdatensatz im Stata-Format ausgerichtet. Wenn Sie die Befehle direkt übertragen wollen, müssen Sie sicherstellen, dass Sie die entsprechende Version heruntergeladen und lokal (im Daten-Ordner) gespeichert haben.
+Der Datensatz kann kostenlos auf [ess.sikt.no](https://ess.sikt.no/) im Stata-Format bezogen werden.
+:::
+
+
+## Vorbereitung zur Regressionsanalyse
+
+Da Bildungsinstitutionen neben formalen Kompetenzen auch Werte wie Offenheit und Toleranz vermitteln, vermuten wir, dass *Bildung einen positiven Einfluss auf Einstellungen zur Migration hat*.
+
+Wir starten mit dem Datenmanagement, der Variablensuche und der Dateninspektion – typische Arbeitsschritte vor dem Einstieg in jede bi- oder multivariate Analyse.
+
+Die grundlegenden Befehle zur Regressionsanalyse (allen voran `lm()`) sind in Base R bereits enthalten. Für das Datenmanagement und die Visualisierung verwenden wir die Packages `dplyr` und `ggplot2` (beide Teil des `tidyverse`), für den Binned Scatterplot das Package `binsreg` und für die übersichtliche Darstellung von Vorhersagen das Package `ggeffects`.
+
+### Selektieren von Merkmalsträgern
+
+Wir beschränken die empirische Untersuchung auf die Schweiz und erstellen daher einen neuen Teildatensatz `ess8_ch`. Mit `filter()` aus dem Package `dplyr` behalten wir nur diejenigen Zeilen (also Merkmalsträger), für die `cntry == "CH"` gilt, wobei `==` der Vergleichsoperator ist.
+
+```{r}
+#| label: teilstichprobe
+
+# Schweizer Teilstichprobe
+  ess8_ch <- filter(ess8, cntry == "CH")
+  dim(ess8_ch)
+```
+
+`dim()` gibt die Dimensionen des Datensatzes an: Zeilen (Merkmalsträger) und Spalten (Variablen). Der neu gebildete Teildatensatz enthält nach wie vor die gleichen 535 Variablen des Originaldatensatzes, die Anzahl der Beobachtungen ist aber von 44'387 auf 1525 reduziert.
+
+### Selektieren von Merkmalen
+
+Auf Grundlage des [ESS8-Codebooks](https://stessrelpubprodwe.blob.core.windows.net/data/round8/survey/ESS8_appendix_a7_e01_1.pdf) bzw. der [Online-Dokumentation des ESS8](https://ess.sikt.no/en/study/f8e11f55-0c14-4ab3-abde-96d3f14d3c76/) lassen sich mehrere Variablen identifizieren, die zu den beiden Konzepten passen. In der wissenschaftlichen Praxis hinge es nun von unseren theoretischen Überlegungen und vom Forschungsstand ab, mit welchen dieser Variablen wir arbeiten. Hier verwenden wir aus didaktischen Gründen die Variablen `eduyrs` und `imueclt`.
+
+Mit `select()` aus dem Package `dplyr` behalten wir, in erster Linie aus Gründen der Übersichtlichkeit, nur diese beiden Variablen (plus die ID `idno` als Referenz).
+
+```{r}
+#| label: variablenauswahl
+
+# Variablen auswählen
+  ess8_ch <- select(ess8_ch, idno, eduyrs, imueclt)
+  dim(ess8_ch)
+```
+
+Der nun gebildete Teildatensatz enthält weiterhin 1525 Personen aus der Schweiz, die Anzahl der Merkmale ist jedoch von 535 auf 3 reduziert.
+
+### Inspektion der Daten
+
+Im nächsten vorbereitenden Schritt inspizieren wir die ausgewählten Variablen. Besonderes Augenmerk liegt auf der Ermittlung der Skalierung, der Bedeutung der einzelnen Ausprägungen, univariaten Kennwerten sowie der Anzahl und Kodierung der fehlenden Werte. Wir können dazu entweder im Codebook nachschauen oder uns über den `attributes()`-Befehl einen raschen Überblick verschaffen. Durch das Zeichen `$` greift R auf eine bestimmte Variable (Spalte) innerhalb eines Datensatzes zu: `ess8_ch$eduyrs` bedeutet „die Variable `eduyrs` des Datensatzes `ess8_ch`“.
+
+```{r}
+#| label: inspektion
+#| fig-alt: >
+#|   Zwei einfache Base-R-Histogramme zur Verteilungsinspektion: Bildungsjahre und
+#|   Migrationswertschätzung.
+#|   x: Bildungsjahre bzw. Migrationswertschätzung, y: Häufigkeit
+
+# Bildungsjahre
+  attributes(ess8_ch$eduyrs)
+  summary(ess8_ch$eduyrs)
+  hist(ess8_ch$eduyrs)  # schnelles Histogramm mit Base R, genügt zur Inspektion
+  sd(ess8_ch$eduyrs, na.rm = TRUE)
+
+# Migrationswertschätzung
+  attributes(ess8_ch$imueclt)
+  summary(ess8_ch$imueclt)
+  hist(ess8_ch$imueclt)
+  sd(ess8_ch$imueclt, na.rm = TRUE)
+```
+
+Mit dem `summary()`-Befehl (und einem Abgleich mit dem Codebook bzw. dem `attributes()`-Befehl) können wir kontrollieren, ob die Variablen korrekt kodiert sind. Die Bildungsvariable `eduyrs` wird anhand der *abgeschlossenen Bildungsjahre* bemessen, mit einem Minimum von 0 und einem Maximum von 26 Bildungsjahren. In unserem Datensatz schließen die Befragten im Durchschnitt circa 11 Bildungsjahre ab.
+
+Die Variable `imueclt` bezieht sich auf die *kulturelle Wertschätzung von Migration*. Hohe Werte bedeuten, dass Migration positive Einflüsse auf das kulturelle Leben zugeschrieben werden, während tiefere Werte für eine geringe kulturelle Wertschätzung von Migration stehen. Den Werten 0 und 10 sind jeweils konkrete Labels zugeordnet, während die Werte dazwischen nur mit einem Zahlenlabel versehen sind. Im Mittel tendieren die Befragten zu einer Einschätzung leicht oberhalb des Skalenmittels (6,07).
+
+Die Standardabweichung berechnet `summary()` nicht, daher berechnen wir sie separat mit `sd()`. Das Argument `na.rm = TRUE` weist R an, fehlende Werte vor der Berechnung zu entfernen, da `sd()` ansonsten bei Vorhandensein von `NA`s selbst `NA` zurückgeben würde.
+
+Beide Merkmale enthalten keine Werte, die rekodiert werden müssen; ungültige und fehlende Werte sind bereits als `NA` kodiert. Aus der `summary()`-Ausgabe lesen wir zudem die Anzahl fehlender Werte ab: 3 Personen haben keine gültige Angabe zu den Bildungsjahren, 14 keine zur Migrationswertschätzung.
+
+```{r}
+#| label: herausfallende_faelle
+
+# Summe der Fälle mit mindestens einem fehlenden Wert
+  # Die eckigen Klammern wählen die beiden Spalten aus (vor dem Komma für Zeilen);
+  # complete.cases() prüft sie zeilenweise auf Vollständigkeit;
+  # ! kehrt das Ergebnis um
+  sum(!complete.cases(ess8_ch[, c("eduyrs", "imueclt")]))
+```
+
+Da eine Person bei beiden Variablen keinen gültigen Wert hat, fallen insgesamt 16 Personen (3 + 14 − 1) aus den bivariaten Analysen heraus (N = 1509).
+
+
+## Visuelle Inspektion des Zusammenhangs im Streudiagramm
+
+Grundlage der Regressionsanalyse ist die Visualisierung des Zusammenhangs im Streudiagramm. Grafiken erstellen wir mit dem Package `ggplot2`: Wir definieren zunächst die Datenbasis und das *Aesthetic Mapping* (Zuordnung der Variablen zu den Achsen) und fügen dann schrittweise *Geometrien* (Punkte, Linien) sowie weitere Ebenen (Skalen, Beschriftungen usw.) mit `+` hinzu.
+
+```{r}
+#| label: streudiagramm_basis
+#| fig-alt: >
+#|   Unbeschriftetes Streudiagramm der Migrationswertschätzung nach Bildungsjahren; die
+#|   Beobachtungen fallen auf ein Raster weniger diskreter Wertekombinationen, in dem
+#|   sich viele Punkte überlagern.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+# Einfaches Streudiagramm
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +  # Datenauswahl und Achsenzuordnung
+    geom_point() +                                 # Punkt für jede Beobachtung
+    theme_bw()                                     # Design: u. a. mit grauem Gitter
+```
+
+Die Merkmalsträger (bzw. deren Ausprägungen) werden im Streudiagramm über einzelne Punkte repräsentiert, die mit dem Teilbefehl `geom_point()` aktiviert werden. Das unabhängige Merkmal (`eduyrs`) wird auf die x-Achse und das abhängige Merkmal (`imueclt`) auf die y-Achse gesetzt. Die Darstellung sollte immer über `labs()` vollständig beschriftet werden. Das bedeutet:
+
+- Klarer Titel, in dem entweder die Konzepte oder einfache Beschreibungen der Indikatoren aufgegriffen werden
+- Die Frageformulierung der AV gegebenenfalls in den Untertitel
+- Die Achsenbeschriftung ist aussagekräftig
+- Die Achsengestaltung ist sinnvoll: Hinreichend viele Ticks und Labels sind gesetzt, aber keine unsinnigen (z. B. Dezimalstellen bei Skalenvariablen)
+- Fußnote mit Datenquelle und (Teil-)Stichprobengröße – diese lässt sich leicht aus der Datensatzgröße minus der in der Warnung gegebenenfalls ausgewiesenen fehlenden Werte ableiten
+
+```{r}
+#| label: streudiagramm_beschriftet
+#| warning: true
+#| fig-alt: >
+#|   Dasselbe Streudiagramm mit Titel, Untertitel, Quellenangabe und beschrifteten
+#|   Achsen von 0 bis 24 Bildungsjahren und 0 bis 10 Skalenpunkten.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+# Vollständig beschriftetes Streudiagramm
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+    geom_point() +
+    scale_x_continuous(breaks = seq(0, 24, 4)) +  # x-Achse: Werte 0 bis 24 im Abstand 4
+    scale_y_continuous(breaks = seq(0, 10, 1)) +  # y-Achse: alle ganzen Werte 0 bis 10
+    labs(
+      title    = "Streudiagramm: Einstellung zur Migration nach Bildung",
+      subtitle = paste("Das kulturelle Leben wird durch Migration untergraben (0)",
+                       "oder bereichert (10)"),
+      x        = "Bildungsjahre",
+      y        = "Migrationswertschätzung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) +
+    theme_bw() +
+    theme(plot.subtitle = element_text(face = "italic"))  # Untertitel kursiv
+```
+
+Ein klassisches, hier deutlich sichtbares Problem im Umgang mit diskret skalierten Variablen und großen Stichproben ist das **Overplotting**. Dabei liegen Punkte zu dicht beieinander oder sogar, wie in diesem Fall, übereinander, wodurch die visuelle Zugänglichkeit des dargestellten Zusammenhangs im Streudiagramm *deutlich* eingeschränkt ist. Zur Lösung dieses Problems bietet das Package `ggplot2` eine Vielzahl von Möglichkeiten.
+
+### Streudiagramm mit transparenten Punkten
+
+```{r}
+#| label: streudiagramm_alpha
+#| fig-alt: >
+#|   Streudiagramm mit halbtransparenten Punkten: Dunklere Stellen des Rasters
+#|   markieren häufig besetzte Wertekombinationen, besonders im mittleren
+#|   Bildungsbereich.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+# Streudiagramm mit transparenten, vergrößerten Punkten
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+    geom_point(alpha = 0.1, size = 4) +  # alpha: Transparenz, size: Punktgröße
+    scale_x_continuous(breaks = seq(0, 24, 4)) +
+    scale_y_continuous(breaks = seq(0, 10, 1)) +
+    labs(
+      title    = "Streudiagramm: Einstellung zur Migration nach Bildung",
+      subtitle = paste("Das kulturelle Leben wird durch Migration untergraben (0)",
+                       "oder bereichert (10)"),
+      x        = "Bildungsjahre",
+      y        = "Migrationswertschätzung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) +
+    theme_bw() +
+    theme(plot.subtitle = element_text(face = "italic"))
+```
+
+Eine einfache Lösung des Overplottings ist es, die Messpunkte transparent abzubilden. Der Parameter `alpha` bestimmt die Transparenz der Punkte (`alpha = 0`: völlig durchsichtig, `alpha = 1`: voll deckend). Die Farbtiefe der Punkte lässt so auf die Belegungsdichte der einzelnen Merkmalskombinationen schließen. Zusätzlich erhöhen wir die Größe der Punkte (`alpha` und `size` können in allen `geom_`-Befehlen spezifiziert werden).
+
+::: {.callout-important}
+Die sinnvolle Spezifikation von `alpha` und `size` hängt immer von den Eigenheiten der Stichprobe und der Messskalen ab. Grundlegend zur Optimierung der visuellen Kraft gilt: Je größer die Stichprobe, desto stärker sollte die Transparenz der einzelnen Punkte gewählt werden, und je gröber die Skalen, desto größer können die Punkte dargestellt werden. Ohne Ausprobieren – bzw. zu testen, bei welcher Spezifikation die zentrale Botschaft zur gemeinsamen Verteilung am ausdrucksstärksten transportiert wird – geht es nicht.
+:::
+
+### Jitter-Plot
+
+```{r}
+#| label: jitter_1
+#| fig-alt: >
+#|   Streudiagramm mit Jitter in der Voreinstellung: Die Punkte sind zufällig um bis zu
+#|   0,4 Einheiten verschoben, aus den Rasterpunkten werden kleine Punktwolken.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+# Streudiagramm mit Jitter
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+    geom_jitter() +  # zufällige Verschiebung um bis zu ±0.4 (default)
+    scale_x_continuous(breaks = seq(0, 26, 2)) +
+    scale_y_continuous(breaks = seq(0, 10, 1)) +
+    labs(
+      title    = "Streudiagramm (Jitter): Einstellung zur Migration nach Bildung",
+      subtitle = paste("Das kulturelle Leben wird durch Migration untergraben (0)",
+                       "oder bereichert (10)"),
+      x        = "Bildungsjahre",
+      y        = "Migrationswertschätzung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) +
+    theme_bw() +
+    theme(plot.subtitle = element_text(face = "italic"))
+```
+
+Mit dem Befehl `geom_jitter()` wird jedem Messpunkt eine kleine zufällige Abweichung hinzugefügt. Dadurch liegen Punkte mit gleicher Merkmalskombination nicht mehr perfekt übereinander und werden so einzeln sichtbar gemacht. Die Funktionalität ist insbesondere dann sinnvoll, wenn eine oder beide Variablen über (grobe) diskrete Skalen gemessen wurden. Die Größe der Zufallsabweichungen folgt im Default des Befehls bestimmten, meist sinnvollen Leitbildern (z. B. Überlappungsausschluss bei diskreten Variablen). Gegebenenfalls können über `height` und `width` stärkere oder schwächere Streuungsintensitäten spezifiziert werden:
+
+```{r}
+#| label: jitter_2
+#| fig-alt: >
+#|   Streudiagramm mit stark übertriebenem Jitter von bis zu 2 Einheiten: Die Wolken
+#|   verschmelzen, die ursprünglichen Skalenwerte sind nicht mehr ablesbar.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+# Streudiagramm mit zu starkem Jitter
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+    geom_jitter(height = 2, width = 2) +  # zufällige Verschiebung um bis zu ±2
+    scale_x_continuous(breaks = seq(0, 24, 4)) +
+    scale_y_continuous(breaks = seq(0, 10, 1)) +
+    labs(
+      title    = "Streudiagramm (Jitter): Einstellung zur Migration nach Bildung",
+      subtitle = paste("Das kulturelle Leben wird durch Migration untergraben (0)",
+                       "oder bereichert (10)"),
+      x        = "Bildungsjahre",
+      y        = "Migrationswertschätzung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) +
+    theme_bw() +
+    theme(plot.subtitle = element_text(face = "italic"))
+```
+
+Hier wurde unnötig viel Streuung zugesetzt, sodass nun z. B. die Streuungseigenschaften der beiden Variablen stark verfremdet abgebildet werden, ohne dass dabei die Ausdruckskraft zum Zusammenhang gesteigert werden konnte. Jitter also immer nach dem Prinzip „so viel wie nötig, so wenig wie möglich“ einsetzen.
+
+Zuletzt können wir auch in diesem Befehl `alpha` und `size` anpassen:
+
+```{r}
+#| label: jitter_alpha
+#| fig-alt: >
+#|   Streudiagramm mit Jitter und halbtransparenten Punkten: Lage und Dichte der
+#|   Beobachtungen sind gleichzeitig erkennbar.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+# Streudiagramm mit Jitter, Transparenz und vergrößerten Punkten
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +  # Datenauswahl und Achsenzuordnung
+    geom_jitter(alpha = 0.2, size = 3) +           # Jitter, Transparenz, Punktgröße
+    scale_x_continuous(breaks = seq(0, 24, 4)) +   # x-Achse: 0 bis 24, Abstand 4
+    scale_y_continuous(breaks = seq(0, 10, 1)) +   # y-Achse: ganze Werte 0 bis 10
+    labs(                                          # Beschriftungen
+      title    = "Streudiagramm (Jitter): Einstellung zur Migration nach Bildung",
+      subtitle = paste("Das kulturelle Leben wird durch Migration untergraben (0)",
+                       "oder bereichert (10)"),
+      x        = "Bildungsjahre",
+      y        = "Migrationswertschätzung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) +
+    theme_bw() +
+    theme(plot.subtitle = element_text(face = "italic"))
+```
+
+Dank der größeren Punkte und deren Transparenz zeichnet sich nun besser eine positive Korrelation zwischen den beiden Variablen ab. Aufgrund der sich bei Zunahme der Bildungsjahre (Trend nach rechts) nach oben verschiebenden Unterkante der Verteilung ergibt sich durch die Visualisierung ein substanzieller Einblick in die Natur des Zusammenhangs: Mit zunehmendem Bildungsniveau dünnen die niedrigen Wertschätzungen für Migration aus.
+
+### Heatmaps
+
+```{r}
+#| label: heatmap
+#| fig-alt: >
+#|   Heatmap aus rechteckigen Feldern; die Füllfarbe von Hellrosa bis Rot gibt die Zahl
+#|   der Beobachtungen je Kombination aus Bildungsjahren und Migrationswertschätzung
+#|   an.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+# Heatmap
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+    geom_bin_2d(bins = 9) +                # Koordinatensystem in 9 × 9 Felder teilen
+    scale_fill_gradient(                   # Fallzahl pro Feld als Farbe darstellen:
+      low  = "lavenderblush",              # lavendel für die geringste Belegung,
+      high = "red",                        # rot für die höchste Belegung
+      name = "Anzahl") +
+    scale_x_continuous(breaks = seq(0, 24, 4)) +
+    scale_y_continuous(breaks = seq(0, 10, 1)) +
+    labs(
+      title    = "Heatmap: Einstellung zur Migration nach Bildung",
+      subtitle = paste("Das kulturelle Leben wird durch Migration untergraben (0)",
+                       "oder bereichert (10)"),
+      x        = "Bildungsjahre",
+      y        = "Migrationswertschätzung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) +
+    theme_bw() +
+    theme(plot.subtitle = element_text(face = "italic"))
+```
+
+Mit dem Befehl `geom_bin_2d()` können wir Heatmaps generieren. Dabei wird die Belegungsdichte in verschiedenen Regionen der gemeinsamen Verteilung über die farbliche Tiefe des jeweiligen Segments dargestellt. In diesem Fall lässt eine Heatmap nicht wirklich eine bessere Interpretation des bivariaten Zusammenhangs zu. Sie ist hier daher auch nicht das Visualisierungsinstrument erster Wahl. Insbesondere aber bei sehr großen Stichproben und groben Skalen, wenn selbst Transparenzoptionen und Jittern einer punktbasierten Visualisierung nicht zur Ausdrucksstärke verhelfen, entfaltet die Heatmap oft ihre Stärken.
+
+```{r}
+#| label: buch_abbildung_2_3
+#| eval: false
+#| echo: false
+#| fig-alt: >
+#|   Dreiteilige Abbildung nebeneinander: (a) Streudiagramm, (b) Streudiagramm mit
+#|   Jitter und (c) Heatmap derselben Daten, jeweils mit Regressionsgerade.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+####
+# Reproduktion der Buch-Abbildung (Abb. 2.3):
+# Streudiagramm, Jitterplot und Heatmap nebeneinander mithilfe des Packages
+# patchwork. Wird beim Rendern weder ausgeführt noch angezeigt – dient nur der
+# Reproduktion für das Buch und interessierten Lesenden.
+#
+# Hinweis: benötigt zusätzlich das Package patchwork
+# (install.packages("patchwork") falls nicht vorhanden).
+####
+
+library(patchwork)
+
+# (a) Streudiagramm
+  scatter <- ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+               geom_point() +
+               geom_smooth(method = "lm", se = FALSE, linewidth = 0.5) +
+               scale_x_continuous(breaks = seq(0, 24, 4)) +
+               scale_y_continuous(breaks = seq(0, 10, 1)) +
+               labs(
+                 subtitle = "(a) Streudiagramm",
+                 x        = "Bildungsjahre",
+                 y        = "Migrationswertschätzung"
+               ) +
+               theme_bw() +
+               theme(plot.subtitle = element_text(face = "italic"))
+
+# (b) Jitterplot
+  jitter <- ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+              geom_jitter(alpha = 0.2, size = 1.5) +
+              geom_smooth(method = "lm", se = FALSE, linewidth = 0.5) +
+              scale_x_continuous(breaks = seq(0, 24, 4)) +
+              scale_y_continuous(breaks = seq(0, 10, 1)) +
+              labs(
+                subtitle = "(b) Jitterplot",
+                x        = "Bildungsjahre",
+                y        = "Migrationswertschätzung"
+              ) +
+              theme_bw() +
+              theme(plot.subtitle = element_text(face = "italic"))
+
+# (c) Heatmap
+  heatmap <- ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+               geom_bin_2d(bins = 9) +
+               geom_smooth(method = "lm", se = FALSE, linewidth = 0.5) +
+               scale_fill_gradient(low = "lavenderblush", high = "red") +
+               scale_x_continuous(breaks = seq(0, 24, 4)) +
+               scale_y_continuous(breaks = seq(0, 10, 1)) +
+               labs(
+                 subtitle = "(c) Heatmap",
+                 x        = "Bildungsjahre",
+                 y        = "Migrationswertschätzung"
+               ) +
+               theme_bw() +
+               theme(
+                 plot.subtitle   = element_text(face = "italic"),
+                 legend.position = "bottom"  # Legende unter die Grafik
+               )
+
+# Kombination (mit patchwork)
+  kombiniert <- scatter + jitter + heatmap
+
+# y-Achsenbeschriftung beim zweiten und dritten Teilplot entfernen
+  kombiniert[[2]] <- kombiniert[[2]] + theme(axis.text.y  = element_blank(),
+                                             axis.ticks.y = element_blank(),
+                                             axis.title.y = element_blank())
+  kombiniert[[3]] <- kombiniert[[3]] + theme(axis.text.y  = element_blank(),
+                                             axis.ticks.y = element_blank(),
+                                             axis.title.y = element_blank())
+
+  kombiniert +
+    plot_annotation(
+      title    = "Einstellung zur Migration",
+      subtitle = paste("„Das kulturelle Leben wird durch Migration untergraben (0)",
+                       "oder bereichert (10)“"),
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) &
+    theme(plot.title = element_text(size = 20))
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb2.3.png"),
+         width = 20, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb2.3.eps"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb2.3.pdf"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+### Alternativen im Off-label-Use: Binned Scatterplot und gestapeltes Balkendiagramm
+
+In manchen Konstellationen metrischer Variablen bewähren sich ebenfalls die Darstellungsvarianten **Binned Scatterplot** (kurz: Binsplot) und **konditionales Stapeldiagramm**. Diese Techniken sind nicht primär auf die Visualisierung der gemeinsamen Verteilung metrischer Variablen ausgerichtet, sondern dienen der Linearitätsdiagnose (Binsplot) bzw. der Darstellung ordinaler oder nominaler Variablen (Stapeldiagramm). Der Binsplot ist insbesondere bei sehr großen Fallzahlen sinnvoll, das Stapeldiagramm bei diskreten AV mit wenigen Ausprägungen.
+
+Beim **Binsplot** repräsentieren die einzelnen Punkte keine Beobachtungen, sondern Mittelwerte der AV in Kategorien bzw. Klassen der UV. Die horizontalen Abstände informieren zudem über die jeweilige Dichte der Verteilung der UV. Eine zentrale bivariate Information, nämlich die konditionale Streuung der abhängigen Variablen, wird im Binsplot allerdings nicht abgebildet, weshalb sein Nutzen zur Zusammenhangsdeskription insgesamt begrenzt ist.
+
+Wir nutzen dazu das Package `binsreg`. Da `binsreg()` keine `haven_labelled`-Variablen (Stata-Import) akzeptiert, wandeln wir die Variablen `eduyrs` und `imueclt` mit `as.numeric()` explizit in numerische Variablen um.
+
+```{r}
+#| label: binsreg_basis
+#| fig-alt: >
+#|   Binned Scatterplot der Funktion binsreg(): je Bildungsgruppe ein Punkt für die
+#|   mittlere Migrationswertschätzung, mit automatisch gewählter Gruppenzahl.
+#|   x: Bildungsjahre gruppiert (UV), y: mittlere Migrationswertschätzung (AV)
+
+# Binned Scatterplot
+  # binsreg() erwartet numerische Vektoren (haven_labelled wird nicht akzeptiert)
+  # vce = "HC0" umgeht einen Fehler in neueren binsreg-Versionen (Stand Version 2.2)
+  binsreg(x   = as.numeric(ess8_ch$eduyrs),   # Bildungsjahre auf die x-Achse,
+          y   = as.numeric(ess8_ch$imueclt),  # Migrationswertschätzung auf die y-Achse
+          vce = "HC0")
+```
+
+Eine Schwäche von `binsreg` sind die beschränkten Möglichkeiten zur graphischen Aufbereitung und Annotation. So gibt es z. B. keine Möglichkeit, direkt einen Titel hinzuzufügen. Für eine flexiblere Darstellung müssen wir relativ aufwendig zunächst ein `ggplot`-Objekt auf Basis des `binsreg`-Objekts kreieren:
+
+```{r}
+#| label: binsreg_objekt
+#| results: hide
+#| fig-show: hide
+
+# binsreg-Objekt speichern (Ausgabe und Grafik werden hier unterdrückt)
+  # nbins = 5: Einteilung in Quintile statt nach automatisch gewählter Anzahl;
+  # masspoints = "off" ist nötig, da binsreg bei Variablen mit wenigen
+  # verschiedenen Werten sonst jeden Wert als eigene Gruppe verwendet.
+  # Fallen zwei Klassengrenzen auf denselben Wert (hier viele Personen
+  # mit 12 Bildungsjahren), werden Gruppen zusammengelegt.
+  binsreg_output <- binsreg(x          = as.numeric(ess8_ch$eduyrs),
+                            y          = as.numeric(ess8_ch$imueclt),
+                            nbins      = 5,
+                            masspoints = "off")
+```
+
+```{r}
+#| label: binsreg_ggplot
+#| fig-alt: >
+#|   Binned Scatterplot mit vier Punkten: Die mittlere Migrationswertschätzung steigt
+#|   von der untersten zur obersten Bildungsgruppe deutlich an.
+#|   x: Bildungsjahre gruppiert (UV), y: mittlere Migrationswertschätzung (AV)
+
+# Bin-Mittelwerte aus dem binsreg-Objekt extrahieren
+  # Die extrahierten Spalten heißen x und y (nicht mehr eduyrs und imueclt)
+  # [[1]] wählt die erste Ebene des Plots, hier die Bin-Punkte
+  bin_daten <- ggplot_build(binsreg_output$bins_plot)$data[[1]]
+
+# Binned Scatterplot als ggplot
+  ggplot(bin_daten, aes(x = x, y = y)) +
+    geom_point(size = 3) +
+    ylim(4, 10) +
+    theme_bw() +
+    labs(
+      title   = "Binned Scatterplot: Migrationswertschätzung nach Bildung",
+      x       = "Bildungsjahre (gruppiert)",
+      y       = "Mittlere Wertschätzung",
+      caption = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    )
+```
+
+Ein Stapeldiagramm bzw. **Stacked Bar Plot** stellt die Häufigkeitsverteilung einer Variable durch farbig differenzierte Flächenanteile einer Säule dar. Werden Säulen der Verteilung einer abhängigen Variable jeweils konditional nach Kategorien bzw. Klassen einer unabhängigen Variable dargestellt, ergibt sich ein zugänglicher Eindruck der Verteilungsverschiebung von Y in Abhängigkeit von X, welche als Zusammenhang gedeutet und eingeordnet werden kann.
+
+Dazu klassieren wir zunächst die Bildungsjahre mit `cut()`: `breaks` legt die Klassengrenzen fest, `labels` die Beschriftung der Klassen. Mit `right = TRUE` gehört die rechte Grenze jeweils zur Klasse, „9–10 Jahre“ umfasst also die Werte über 8 bis einschließlich 10.
+
+```{r}
+#| label: stapeldiagramm_aufbereitung
+
+# Klassierung der UV Bildungsjahre in sinnvoll deutbare Kategorien
+  ess8_ch$bildung_kat <- cut(ess8_ch$eduyrs,
+                             breaks = c(-Inf, 8, 10, 15, Inf),
+                             labels = c("0–8 Jahre", "9–10 Jahre",
+                                        "11–15 Jahre", "16+ Jahre"),
+                             right  = TRUE)
+
+# Klassierung prüfen
+  table(ess8_ch$bildung_kat)
+
+# Fälle mit fehlenden Werten entfernen (sonst als eigene Kategorie)
+  # is.na() prüft, ob ein Wert fehlt; ! kehrt das Ergebnis um
+  ess8_ch_stapel <- filter(ess8_ch, !is.na(imueclt), !is.na(bildung_kat))
+
+# Migrationswertschätzung als Faktor, in umgekehrter Reihenfolge (10 bis 0),
+# damit niedrige Werte unten sind
+  ess8_ch_stapel$imueclt_kat <- factor(ess8_ch_stapel$imueclt, levels = 10:0)
+```
+
+```{r}
+#| label: stapeldiagramm
+#| fig-alt: >
+#|   Gestapeltes Balkendiagramm: je Bildungsklasse eine auf 100 Prozent normierte
+#|   Säule; die Farbabstufung von Rot (niedrige Werte) bis Blau (hohe Werte) zeigt,
+#|   dass der Anteil hoher Migrationswertschätzung mit der Bildung zunimmt.
+#|   x: Bildungsjahre klassiert (UV), y: Anteil in Prozent
+
+# Stapeldiagramm: Verteilung der Migrationswertschätzung je Bildungsklasse
+  ggplot(ess8_ch_stapel, aes(x = bildung_kat, fill = imueclt_kat)) +
+    geom_bar(position = "fill") +  # "fill": jede Säule auf 100 % der Höhe normiert
+    # scales:: ruft eine Funktion aus dem Package scales auf, ohne es zu laden
+    # (scales wird mit ggplot2 installiert)
+    scale_y_continuous(labels = scales::percent_format()) +
+    scale_fill_brewer(palette = "RdYlBu", direction = -1) +  # 0 rot bis 10 blau
+    theme_minimal() +
+    labs(
+      title   = "Stapeldiagramm: Migrationswertschätzung nach Bildungsjahren",
+      x       = "Bildungsjahre (klassiert)",
+      y       = "Prozent",
+      fill    = "Migrations-\nwertschätzung",  # \n: Zeilenumbruch
+      caption = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    )
+```
+
+Deutlich wird, dass hohe Werte der Migrationswertschätzung (> 6) von der niedrigsten zur höchsten Bildungsklasse deutlich zunehmen. Werden sie in der niedrigsten Bildungsklasse (0–8 Bildungsjahre) von etwa einem Drittel der Personen berichtet, sind es in der höchsten (16+ Bildungsjahre) mehr als zwei Drittel.
+
+Diese Form der bivariaten Visualisierung ist auf kategoriale (und insbesondere ordinale) Variablen ausgerichtet und beschneidet das Messniveau metrischer Variablen (aufgrund der abstandseliminierenden und vereinfachenden Klassierung) unbotmäßig. Sie kann aber immer dann den typischen metrischen Visualisierungsinstrumenten vorgezogen werden, wenn die Ausprägungen der metrischen Variablen nicht nur als Elemente einer Skala, sondern zugleich als aussagekräftige Kategorien gedeutet werden können. Diese Bedingung ist im vorliegenden Praxisbeispiel ansatzweise gegeben – „Bildungsjahre“ können grob als Ausdrucksformen bestimmter Abschlusstypen gedeutet und entsprechend klassifiziert werden, „Migrationswertschätzung“ wartet mit einer begrenzten Anzahl diskreter Ausprägungen auf. Trotzdem würde man in diesem empirischen Fall wahrscheinlich die genuin metrischen, ans Streudiagramm angelehnten Darstellungsformen vorziehen: schlicht, weil sie bereits gut funktionieren, eng an die Logik der Regressionsanalyse angelehnt sind und dem Niveau der beteiligten Variablen Tribut zollen.
+
+### Overplotting: Welche Lösung in welcher Situation?
+
+Es gibt also verschiedene Lösungen für das Overplotting. Im konkreten empirischen Fall wenden Sie diejenige an, welche die Beziehung zwischen den Variablen am deutlichsten ausdrückt. Rezepthafte Entscheidungsvorgaben zur Auswahl des Plots sind dabei nicht möglich: Die Aussagekraft hängt oft von detaillierten Spezifika der Datenlage ab. Zudem sind die Auswahlmöglichkeiten oft durch generelle Layout- oder Satzvorgaben limitiert (viele Journals akzeptieren z. B. nur Schwarz-Weiß-Abbildungen). Es gibt aber allgemeine Leitbilder zur Datenvisualisierung, aus denen sich ein paar Empfehlungen und Erwägungen fürs Streudiagramm ableiten lassen:
+
+- Less is more: Wenn ein einfaches Streudiagramm funktioniert, sollte dieses auch verwendet werden.
+- Die Transparenzoption ist minimal-invasiv und daher immer erste Alternative, insbesondere bei nicht diskret gemessenen Variablen.
+- Jitterplots sind insbesondere hilfreich, wenn (a) diskrete Variablen abgebildet werden (z. B. Likert-Skalen), die keine generische nuancierte Streuung aufweisen, und (b) mittelgroße Stichproben vorliegen (bei n > 10'000 z. B. hilft meist auch kein Jitter mehr).
+- Jitterplots halten das Repräsentationsniveau des einfachen Streudiagramms (ein Punkt = eine Beobachtung), liefern aber keine datengetreue Abbildung – besonders problematisch ist dies in den Randbereichen der Verteilungen und/oder wenn die Jitter-Parameter zu hoch gesetzt werden.
+- Heatmaps liefern zwar datengetreue Abbildungen, halten aber nicht das Repräsentationsniveau des einfachen Streudiagramms (da nun nicht mehr jede Einheit über ein eigenes graphisches Objekt repräsentiert ist).
+- Das Erscheinungsbild von Heatmaps ist zuschnittsabhängig (*Wie wurden die Bins gewählt?*) und somit manipulativ einsetzbar.
+- Bubbleplots ergeben nur Sinn bei diskreten Variablen mit einer überschaubaren Anzahl an Ausprägungen.
+- Heatmaps haben bei sehr schwerpunktlastigen Verteilungen nur eine begrenzte Aussagekraft.
+
+
+## Regressionskoeffizient
+
+### Ermittlung des Regressionskoeffizienten
+
+Das Modell schätzen wir mit `lm()` („linear model“). Die Modellformel `imueclt ~ eduyrs` liest sich als „imueclt in Abhängigkeit von eduyrs“: Links der Tilde `~` steht die abhängige Variable (AV) und rechts davon die unabhängige(n) Variable(n) (UV).
+
+```{r}
+#| label: regression_basis
+
+# Regressionsgerade schätzen: Migrationswertschätzung ~ Bildungsjahre
+  fit_mig <- lm(imueclt ~ eduyrs, data = ess8_ch)
+  fit_mig
+```
+
+Der Basisoutput des `lm()`-Befehls weist Konstante und Regressionskoeffizient aus: Die Migrationseinstellung wird mit jedem zusätzlichen Bildungsjahr im Schnitt um 0,18 Skalenpunkte positiver. Dabei wird für Personen mit null Bildungsjahren ein Einstellungswert von etwa 4 vorhergesagt. Für eine Person mit 15 Bildungsjahren, was in der Schweiz typischerweise einem BA-Abschluss entspricht, wird dagegen ein Wert der Migrationswertschätzung von 6,7 (auf der Skala von 0 bis 10) vorhergesagt. Dieser lässt sich leicht durch Einsetzen in die Gleichung per Hand ermitteln oder mit `predict()` an R delegieren:
+
+```{r}
+#| label: vorhersage_predict
+
+# Vorhersage für eine Person mit 15 Bildungsjahren
+  # newdata: Mini-Datensatz mit dem x-Wert, für den vorhergesagt werden soll
+  predict(fit_mig, newdata = data.frame(eduyrs = 15))
+```
+
+Im Hintergrund legt der Befehl `lm()` weitere Parameter der Regressionsanalyse an. Da wir das Modell als Objekt `fit_mig` gespeichert haben, können wir den Regressionsoutput mit dem `summary()`-Befehl in detaillierterer Form anzeigen lassen:
+
+```{r}
+#| label: regression_summary
+
+# Ausführlicher Regressionsoutput
+  summary(fit_mig)
+```
+
+Die Ausgabe von `summary()` ist bei einem Regressionsmodell immer gleich aufgebaut:
+
+- **`Call`** zeigt die Formel des geschätzten Modells.
+- **`Residuals`** zeigt die Verteilung der Residuen (Minimum, Quartile, Maximum), also wie weit die Beobachtungen von der Regressionsgeraden abweichen.
+- **`Coefficients`** ist der zentrale Teil. Jede Zeile steht für einen Term des Modells:
+  - `Estimate` ist der geschätzte Koeffizient. `(Intercept)` ist die Konstante $b_0$, also der vorhergesagte Wert für `eduyrs = 0`; die Zeile `eduyrs` enthält den Regressionskoeffizienten $b_1$.
+  - `Std. Error` ist der Standardfehler und damit ein Maß für die Schätzunsicherheit des Koeffizienten.
+  - `t value` ist der Quotient aus beidem (`Estimate` / `Std. Error`), `Pr(>|t|)` der zugehörige p-Wert: die Wahrscheinlichkeit, einen betragsmäßig mindestens so großen Koeffizienten zu erhalten, wenn der Zusammenhang in der Grundgesamtheit tatsächlich null wäre. Die Sternchen signalisieren die üblichen Signifikanzniveaus (Legende unter `Signif. codes`).
+- **`Residual standard error`** ist die Standardabweichung der Residuen, also die typische Abweichung der beobachteten von den vorhergesagten Werten, gemessen in Skaleneinheiten der AV. Die `degrees of freedom` entsprechen der Fallzahl minus der Anzahl geschätzter Koeffizienten (hier zwei). In der Zeile darunter steht, wie viele Fälle wegen fehlender Werte ausgeschlossen wurden (`observations deleted due to missingness`).
+- **`Multiple R-squared`** gibt den Anteil der durch das Modell erklärten Varianz der AV an. `Adjusted R-squared` korrigiert diesen Wert um die Anzahl der Modellterme und ist vor allem beim Vergleich von Modellen mit unterschiedlich vielen UV relevant.
+- **`F-statistic`** prüft das geschätzte Modell gegen ein Modell ohne UV. Liegt der zugehörige p-Wert unter dem gewählten Signifikanzniveau, beschreibt das Modell die Daten auf diesem Niveau besser als ein Modell ohne UV. Im bivariaten Modell ist dieser Test gleichwertig mit dem t-Test des Regressionskoeffizienten ($F = t^2$).
+
+Hier erkennen wir anhand des R², dass die Bildungsjahre 7,7 % der Variation der Migrationseinstellung erklären können.
+
+### Visualisierung des Regressionskoeffizienten
+
+Ohne dabei auf den `lm()`-Output zuzugreifen, bietet der Teilbefehl `geom_smooth()` die Möglichkeit, die Regressionsgerade ins `ggplot`-Streudiagramm zu integrieren. `method = "lm"` legt fest, dass eine lineare Regressionsgerade geschätzt wird, `se = FALSE` unterdrückt das Konfidenzband.
+
+```{r}
+#| label: streudiagramm_regressionsgerade
+#| fig-alt: >
+#|   Streudiagramm mit Jitter und eingezeichneter Regressionsgerade, die von links
+#|   unten nach rechts oben ansteigt.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+# Streudiagramm mit Jitter und Regressionsgerade
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+    geom_jitter(alpha = 0.2, size = 3) +
+    geom_smooth(method = "lm", se = FALSE) +  # Regressionsgerade ohne Konfidenzband
+    scale_x_continuous(breaks = seq(0, 26, 2)) +
+    scale_y_continuous(breaks = seq(0, 10, 1)) +
+    labs(
+      title    = paste("Streudiagramm (mit Regressionsgerade):",
+                       "Einstellung zur Migration nach Bildung"),
+      subtitle = paste("Das kulturelle Leben wird durch Migration untergraben (0)",
+                       "oder bereichert (10)"),
+      x        = "Bildungsjahre",
+      y        = "Migrationswertschätzung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) +
+    theme_bw() +
+    theme(plot.subtitle = element_text(face = "italic"))
+```
+
+### Vorhersagen
+
+Über den Befehl `ggpredict()` aus dem Package `ggeffects` lassen sich mehrere Vorhersagen aus der Regressionsgleichung direkt übersichtlich darstellen. Er berechnet die durch das geschätzte Modell vorhergesagten Werte der AV für ausgewählte Werte der UV, die in eckigen Klammern angegeben werden. Natürlich wäre dies auch durch einfaches Einsetzen in die Regressionsgleichung möglich, aber zu Überblickszwecken (und als Vorbereitung auf den multivariaten Fall) kann eine kompakte Darstellung hilfreich sein.
+
+```{r}
+#| label: vorhersagen_ggpredict
+
+# Vorhersagen für ausgewählte Werte der Bildungsjahre
+  ggpredict(fit_mig, terms = "eduyrs[9, 10, 12, 15, 18, 20]")
+```
+
+```{r}
+#| label: buch_abbildung_4_1
+#| eval: false
+#| echo: false
+#| fig-alt: >
+#|   Streudiagramm mit kräftiger Regressionsgerade und eingezeichneten Hilfsstrecken,
+#|   die Vorhersagewerte an der Geraden ablesbar machen.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+####
+# Reproduktion der Buch-Abbildung (Abb. 4.1):
+# Illustration von Vorhersagen und Reskalierungen im Streudiagramm mit
+# Regressionsgerade. Wird beim Rendern weder ausgeführt noch angezeigt –
+# dient nur der Reproduktion für das Buch und interessierten Lesenden.
+####
+
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+    geom_jitter(alpha = 0.01, size = 3) +
+    geom_smooth(method = "lm", se = FALSE, linewidth = 2) +
+    scale_x_continuous(breaks = seq(0, 25, 5), limits = c(0, 26), expand = c(0, 0)) +
+    scale_y_continuous(breaks = seq(0, 10, 2), limits = c(0, 10), expand = c(0, 0)) +
+    theme_bw() +
+    labs(
+      title    = "Einstellung zur Migration nach Bildung",
+      subtitle = "Streudiagramm mit Regressionsgerade",
+      x        = "Bildungsjahre",
+      y        = "Migrationswertschätzung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) +
+    theme(
+      plot.title       = element_text(size = 20),
+      plot.subtitle    = element_text(face = "italic"),
+      axis.title.x     = element_text(size = 18),
+      axis.title.y     = element_text(size = 18),
+      axis.text.x      = element_text(size = 15),
+      axis.text.y      = element_text(size = 15),
+      panel.grid.major = element_blank(),  # ohne Gitterlinien
+      panel.grid.minor = element_blank()
+    ) +
+    # Vorhersagen für x = 15 und x = 18 (rot)
+    annotate("segment", x = 15, xend = 15, y = 0,    yend = 6.74,
+             colour = "red", linewidth = 0.3) +
+    annotate("segment", x = 0,  xend = 15, y = 6.74, yend = 6.74,
+             colour = "red", linewidth = 0.3) +
+    annotate("segment", x = 18, xend = 18, y = 0,    yend = 7.27,
+             colour = "red", linewidth = 0.3) +
+    annotate("segment", x = 0,  xend = 18, y = 7.27, yend = 7.27,
+             colour = "red", linewidth = 0.3) +
+    # Steigungsdreieck in Skaleneinheiten (hellblau/gold)
+    annotate("segment", x = 0,   xend = 3.6, y = 4.0,  yend = 4.0,
+             colour = "skyblue1", linewidth = 1.5) +
+    annotate("segment", x = 3.5, xend = 3.5, y = 4.0,  yend = 4.15,
+             colour = "skyblue1", linewidth = 2) +
+    annotate("segment", x = 3.5, xend = 3.5, y = 4.15, yend = 4.35,
+             colour = "gold",     linewidth = 2) +
+    annotate("segment", x = 3.5, xend = 3.5, y = 4.35, yend = 4.5,
+             colour = "skyblue1", linewidth = 2) +
+    annotate("segment", x = 3.5, xend = 3.5, y = 4.5,  yend = 4.66,
+             colour = "gold",     linewidth = 2) +
+    # Steigungsdreieck über zehn Bildungsjahre (blau/grün)
+    annotate("segment", x = 10, xend = 20.15, y = 5.8, yend = 5.8,
+             colour = "blue",   linewidth = 2) +
+    annotate("segment", x = 20, xend = 20,    y = 5.8, yend = 6.2,
+             colour = "blue",   linewidth = 2.5) +
+    annotate("segment", x = 20, xend = 20,    y = 6.2, yend = 6.7,
+             colour = "green3", linewidth = 2.5) +
+    annotate("segment", x = 20, xend = 20,    y = 6.7, yend = 7.1,
+             colour = "blue",   linewidth = 2.5) +
+    annotate("segment", x = 20, xend = 20,    y = 7.1, yend = 7.6,
+             colour = "green3", linewidth = 2.5) +
+    # Reskalierung (hellgrün/grau)
+    annotate("segment", x = 0.1, xend = 0.1,  y = 4.1, yend = 6.3,
+             colour = "lightgreen", linewidth = 2.5) +
+    annotate("segment", x = 0.1, xend = 3.1,  y = 6.3, yend = 6.3,
+             colour = "lightgreen", linewidth = 2.5) +
+    annotate("segment", x = 3.1, xend = 6.3,  y = 6.3, yend = 6.3,
+             colour = "grey30",     linewidth = 2.5) +
+    annotate("segment", x = 6.3, xend = 9.4,  y = 6.3, yend = 6.3,
+             colour = "lightgreen", linewidth = 2.5) +
+    annotate("segment", x = 9.4, xend = 12.5, y = 6.3, yend = 6.3,
+             colour = "grey30",     linewidth = 2.5)
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb4.1.png"),
+         width = 18, height = 20, dpi = 700, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb4.1.eps"),
+         width = 18, height = 20, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb4.1.pdf"),
+         width = 18, height = 20, units = "cm",
+         device = cairo_pdf)
+```
+
+```{r}
+#| label: buch_abbildung_4_1b
+#| eval: false
+#| echo: false
+#| fig-alt: >
+#|   Wie die vorangehende Abbildung, aber mit einfarbigen Hilfsstrecken.
+#|   x: Bildungsjahre (UV), y: Migrationswertschätzung (AV)
+
+####
+# Reproduktion der Buch-Abbildung (Abb. 4.1b):
+# Wie Abb. 4.1, aber mit einfarbigen Segmenten. Wird beim Rendern weder
+# ausgeführt noch angezeigt – dient nur der Reproduktion für das Buch und
+# interessierten Lesenden.
+####
+
+  ggplot(ess8_ch, aes(x = eduyrs, y = imueclt)) +
+    geom_jitter(alpha = 0.01, size = 3) +
+    scale_x_continuous(breaks = seq(0, 25, 5), limits = c(0, 26), expand = c(0, 0)) +
+    scale_y_continuous(breaks = seq(0, 10, 2), limits = c(0, 10), expand = c(0, 0)) +
+    theme_bw() +
+    labs(
+      title    = "Einstellung zur Migration nach Bildung",
+      subtitle = "Streudiagramm mit Regressionsgerade",
+      x        = "Bildungsjahre",
+      y        = "Migrationswertschätzung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1509."
+    ) +
+    theme(
+      plot.title       = element_text(size = 20),
+      plot.subtitle    = element_text(face = "italic"),
+      axis.title.x     = element_text(size = 18),
+      axis.title.y     = element_text(size = 18),
+      axis.text.x      = element_text(size = 15),
+      axis.text.y      = element_text(size = 15),
+      panel.grid.major = element_blank(),  # ohne Gitterlinien
+      panel.grid.minor = element_blank()
+    ) +
+    # Vorhersagen für x = 15 und x = 18 (rot)
+    annotate("segment", x = 15, xend = 15, y = 0,    yend = 6.74,
+             colour = "red", linewidth = 0.3) +
+    annotate("segment", x = 0,  xend = 15, y = 6.74, yend = 6.74,
+             colour = "red", linewidth = 0.3) +
+    annotate("segment", x = 18, xend = 18, y = 0,    yend = 7.27,
+             colour = "red", linewidth = 0.3) +
+    annotate("segment", x = 0,  xend = 18, y = 7.27, yend = 7.27,
+             colour = "red", linewidth = 0.3) +
+    # Steigungsdreiecke und Reskalierung
+    annotate("segment", x = 0,   xend = 3.62,   y = 4.0, yend = 4.0,
+             colour = "skyblue1",   linewidth = 1.5) +
+    annotate("segment", x = 3.5, xend = 3.5,   y = 4.0, yend = 4.66,
+             colour = "skyblue1",   linewidth = 2) +
+    annotate("segment", x = 9.8,  xend = 20.12, y = 5.8, yend = 5.8,
+             colour = "blue",       linewidth = 2) +
+    annotate("segment", x = 20,  xend = 20,    y = 5.8, yend = 7.63,
+             colour = "blue",       linewidth = 2) +
+    annotate("segment", x = 0.12, xend = 0.12,   y = 4.1, yend = 6.3,
+             colour = "lightgreen", linewidth = 2) +
+    annotate("segment", x = 0.0, xend = 12.55,  y = 6.3, yend = 6.3,
+             colour = "lightgreen", linewidth = 2) +
+    # Zum Schluss, damit die Gerade auf der vordersten Ebene ist.
+    geom_smooth(method = "lm", se = FALSE, linewidth = 2)
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb4.1b.png"),
+         width = 18, height = 20, dpi = 700, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb4.1b.eps"),
+         width = 18, height = 20, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb4.1b.pdf"),
+         width = 18, height = 20, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Referenzen {.unnumbered}
+
+::: {#refs}
+:::

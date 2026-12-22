@@ -1,0 +1,267 @@
+---
+title: "Alter und politische Position (Kursdaten)"
+author: "Marco Giesselmann"
+lang: de
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    code-copy: true
+    theme: cosmo
+    number-sections: true
+    fig-width: 8
+    fig-height: 5
+    include-in-header:
+      text: |
+        <style>
+        pre code { font-size: 0.85em; }
+        </style>
+execute:
+  warning: false
+  message: false
+nocite: |
+    @R-haven, @R-dplyr, @R-ggplot2, @wickham2016, @R-here, @R-sjPlot, @R-base
+editor: source
+---
+
+```{r setup}
+#| include: false
+
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+**Hier werden regressionsbasierte Analysen zum Zusammenhang zwischen dem Alter und der politischen Positionierung studierender Personen dokumentiert. Diese Analysen beruhen auf Daten einer Kursbefragung an der Universität Zürich (im Ordner `Daten` enthalten) und haben didaktischen Charakter; sie eignen sich insbesondere aufgrund der geringen Fallzahl für grundlegende Demonstrationen zur Regressionstechnik. Die hier dokumentierten Analysen zeichnen im Wesentlichen die Ergebnisse nach, die im Rahmen des Bandes „Bivariate Regression und Korrelation“ der Reihe „Quantitative Sozialforschung“ (Springer VS) didaktisch motiviert werden. Diese Dokumentation dient in erster Linie der Replikation – eine ausführlichere Kommentierung von Befehlen und Output zur Regressionsanalyse wird in den ESS-basierten Praxisbeispielen angeboten.**
+
+
+## Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages
+
+```{r}
+#| label: packages
+#| results: hide
+
+# Noch nicht installierte Packages ermitteln und installieren
+  packages     <- c("haven", "dplyr", "ggplot2", "here", "sjPlot")
+  packages_neu <- packages[!packages %in% installed.packages()[, "Package"]]
+  if (length(packages_neu) > 0) install.packages(packages_neu)
+
+# Packages aktivieren
+  library(haven)   # Datenintegration (Wickham et al., 2025)
+  library(dplyr)   # Datenmanagement  (Wickham, François et al., 2026)
+  library(ggplot2) # Visualisierungen (Wickham, 2016)
+  library(here)    # Dateipfade       (Müller, 2025)
+  library(sjPlot)  # Kreuztabellen    (Lüdecke, 2025)
+```
+
+```{r}
+#| label: daten_einlesen
+#| results: hide
+
+# Daten einlesen
+  kursdaten <- read_dta(here("Daten", "kursdaten.dta"))
+```
+
+
+## Dateninspektion
+
+```{r}
+#| label: dateninspektion
+#| fig-alt: >
+#|   Zwei einfache Base-R-Histogramme zur Verteilungsinspektion der politischen
+#|   Position und des Alters Studierender.
+#|   x: Links/Rechts-Position bzw. Alter, y: Häufigkeit
+
+# Dimensionen des Datensatzes
+  dim(kursdaten)
+
+# Politische Position (Links-rechts-Skala)
+  attributes(kursdaten$lire)
+  summary(kursdaten$lire)
+  hist(kursdaten$lire)  # schnelles Histogramm mit Base R, genügt zur Inspektion
+  sd(kursdaten$lire, na.rm = TRUE)
+
+# Alter
+  attributes(kursdaten$alter)
+  summary(kursdaten$alter)
+  hist(kursdaten$alter)
+```
+
+Der eingelesene Kursdatensatz enthält 37 Beobachtungen von Studierenden der Universität Zürich und stellt deren Eigenschaften in insgesamt 9 Variablen dar. Im analytischen Fokus steht zunächst der Zusammenhang zwischen dem Alter (`alter`) und der politischen Einstellung (`lire`) einer studentischen Person. Die politische Einstellung wurde auf einer 100er-Skala (0 = ganz links, 100 = ganz rechts) mit folgender Frage erhoben: „In der Politik reden die Leute oft von ‚links‘ und ‚rechts‘, wenn es darum geht, unterschiedliche politische Einstellungen zu kennzeichnen. Wenn Sie an Ihre eigenen politischen Ansichten denken: Wo würden Sie diese Ansichten einstufen?“
+
+
+## Tabellarische Darstellung klassierter Variablen
+
+```{r}
+#| label: kreuztabelle
+#| html-table-processing: none
+
+# Kreuztabelle der klassierten Variablen mit Spaltenprozenten und Fallzahlen
+  # rechts und alt2 sind im Datensatz bereits klassiert: lire ≥ 30 bzw. alter ≥ 25
+  tab_xtab(var.row      = kursdaten$rechts,
+           var.col      = kursdaten$alt2,
+           var.labels   = c("Links/Rechts", "Alter"),
+           value.labels = list(c("< 30", "≥ 30"),    # rechts
+                               c("< 25", "≥ 25")),   # alt2
+           show.col.prc = TRUE,
+           show.obs     = TRUE,
+           show.summary = FALSE)
+```
+
+
+## Streudiagramm
+
+```{r}
+#| label: streudiagramm
+#| fig-alt: >
+#|   Unbeschriftetes Streudiagramm der Links/Rechts-Position nach Alter für Kursdaten
+#|   Studierender.
+#|   x: Alter (UV), y: Links/Rechts-Position (AV)
+
+# Streudiagramm (ohne Titel, da Abbildung im Buch)
+  ggplot(kursdaten, aes(x = alter, y = lire)) +
+    geom_point(size = 3) +
+    scale_x_continuous(breaks = seq(20, 30, 2)) +
+    scale_y_continuous(breaks = seq(0, 60, 10)) +
+    theme_bw() +
+    labs(
+      x = "Alter",
+      y = "Links/Rechts-Position"
+    ) +
+    theme(
+      axis.title.x = element_text(size = 18),
+      axis.title.y = element_text(size = 18),
+      axis.text.x  = element_text(size = 15),
+      axis.text.y  = element_text(size = 15)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb2.2b.png"),
+         width = 11, height = 11, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb2.2b.eps"),
+         width = 11, height = 11, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb2.2b.pdf"),
+         width = 11, height = 11, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Streudiagramm mit Regressionsgerade
+
+```{r}
+#| label: streudiagramm_regressionsgerade
+#| fig-alt: >
+#|   Streudiagramm der Links/Rechts-Position nach Alter mit ansteigender
+#|   Regressionsgerade.
+#|   x: Alter (UV), y: Links/Rechts-Position (AV)
+
+# Streudiagramm mit Regressionsgerade
+  ggplot(kursdaten, aes(x = alter, y = lire)) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", se = FALSE) +
+    scale_x_continuous(breaks = seq(20, 30, 2)) +
+    scale_y_continuous(breaks = seq(0, 60, 10)) +
+    theme_bw() +
+    labs(
+      title   = "Politische Position nach Alter",
+      x       = "Alter",
+      y       = "Links/Rechts-Position",
+      caption = paste("Daten: Kursdaten Studierender, N = 30.",
+                      "Skala 0 („ganz links“) bis 100 („ganz rechts“).")
+    ) +
+    theme(
+      axis.text.x = element_text(size = 13),
+      axis.text.y = element_text(size = 13)
+    )
+```
+
+
+## Streudiagramm mit Residuen
+
+Die Residuen – also die vertikalen Abstände der einzelnen Punkte zur Regressionsgeraden – lassen sich direkt im Streudiagramm einzeichnen.
+
+```{r}
+#| label: residuen_grafik
+#| fig-alt: >
+#|   Streudiagramm mit Regressionsgerade und senkrechten Strecken von jedem Punkt zur
+#|   Geraden, die die Residuen sichtbar machen.
+#|   x: Alter (UV), y: Links/Rechts-Position (AV)
+
+# Regressionsgerade schätzen und Vorhersagen für die Residuenlinien speichern
+  # fit_lire$model enthält nur die im Modell verwendeten Fälle (ohne NAs)
+  fit_lire              <- lm(lire ~ alter, data = kursdaten)
+  kurs_mod              <- fit_lire$model
+  kurs_mod$vorhersage   <- fitted(fit_lire)
+
+# Streudiagramm mit Regressionsgerade und Residuen
+  ggplot(kurs_mod, aes(x = alter, y = lire)) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", se = FALSE) +
+    # Residuen: Linie vom Punkt bis zur Regressionsgeraden
+    geom_segment(aes(xend = alter, yend = vorhersage),
+                 color = "darkgreen", alpha = 0.7, linewidth = 0.5) +
+    annotate("text", x = 25.2, y = 33, label = "b = 1,5",
+             fontface = "italic", size = 8, color = "blue", angle = 11) +
+    scale_x_continuous(breaks = seq(20, 30, 1)) +
+    scale_y_continuous(breaks = seq(0, 60, 10)) +
+    theme_bw() +
+    labs(
+      title    = "Politische Position nach Alter",
+      subtitle = "Streudiagramm mit Regressionsgerade",
+      x        = "Alter",
+      y        = "Links/Rechts-Position",
+      caption  = paste("Daten: Kursdaten Studierender, N = 30.",
+                       "Skala 0 („ganz links“) bis 100 („ganz rechts“).")
+    ) +
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(face = "italic"),
+      axis.title.x  = element_text(size = 18),
+      axis.title.y  = element_text(size = 18),
+      axis.text.x   = element_text(size = 15),
+      axis.text.y   = element_text(size = 15)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb3.2_basis.png"),
+         width = 16, height = 16, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb3.2_basis.svg"),
+         width = 16, height = 16, units = "cm", device = svg)
+  ggsave(filename = here("Abbildungen", "Abb3.2_basis.pdf"),
+         width = 16, height = 16, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Parameter der Regressionsgeraden
+
+```{r}
+#| label: regression
+
+# Basisoutput: Konstante und Steigung der bestmöglichen Geraden
+  fit_lire
+
+# Ausführlicher Regressionsoutput
+  summary(fit_lire)
+```
+
+Die Regressionsgerade ist diejenige Gerade, für die die Summe der quadrierten Residuen minimal ist. Diese Summe können wir aus den Residuen selbst berechnen und mit dem Output von `anova()` abgleichen.
+
+```{r}
+#| label: residuen_quadratsumme
+
+# Residuen aufsummieren: zuerst als Beträge, dann quadriert
+  fehler <- resid(fit_lire)
+  sum(abs(fehler))  # Summe der absoluten Abweichungen
+  sum(fehler^2)     # Summe der quadrierten Abweichungen
+
+# Abgleich mit dem Regressionsoutput (Zeile Residuals, Spalte Sum Sq)
+  anova(fit_lire)
+```
+
+
+## Referenzen {.unnumbered}
+
+::: {#refs}
+:::

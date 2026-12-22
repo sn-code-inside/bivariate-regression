@@ -1,0 +1,48 @@
+---
+title: "Bivariate Regression und Korrelation"
+subtitle: "R-Code zu den Praxisbeispielen und Abbildungen"
+toc: false
+number-sections: false
+---
+
+Auf diesen Seiten finden Sie den R-Code zu den Praxisbeispielen und Abbildungen des Bandes
+*Bivariate Regression und Korrelation* aus der Reihe *Quantitative Sozialforschung*
+(Springer VS). Jede Seite zeigt den Code, die zugehörige Ausgabe und eine Erläuterung der
+einzelnen Schritte. Über die Schaltfläche *Code* oben rechts auf jeder Seite lässt sich der
+gesamte Code einer Seite ein- oder ausblenden und kopieren.
+
+## Praxisbeispiele mit den Kursdaten
+
+Die Kursdaten stammen aus einer Befragung von Studierenden der Universität Zürich. Ihre geringe
+Fallzahl macht sie für die Demonstration der Grundlagen besonders geeignet: Jeder einzelne Fall
+bleibt im Streudiagramm sichtbar.
+
+- [Alter und politische Position](01_Beispielanwendungen/polpos_age_kurs.qmd)
+- [Aktuelle und letztjährige Lebenszufriedenheit](01_Beispielanwendungen/lifesat_lifesat_kurs_r2.qmd)
+
+## Praxisbeispiele mit dem European Social Survey
+
+Die vier ESS-Beispiele beruhen auf der Schweizer Teilstichprobe der achten Welle (2016) und
+zeigen die Regressionsanalyse in einem für die Praxis typischen Datenszenario.
+
+- [Bildung und Migrationswertschätzung](01_Beispielanwendungen/mig_bild_ess.qmd)
+- [Intergenerationale intrafamiliäre Bildungshomogenität](01_Beispielanwendungen/statusvater_sohn_ess_r2.qmd)
+- [Quadratische Regression: Alter und Klimaverantwortung](01_Beispielanwendungen/klima_alter_ess_nonlin.qmd)
+- [Logarithmische Regression: Bildung und politisches Interesse](01_Beispielanwendungen/polintr_educ_log.qmd)
+
+## Illustrationen
+
+- [Simulationen und Illustrationen](02_Illustrationen/simulationen.qmd)
+- [Abbildungen mit weiteren Datensätzen](02_Illustrationen/illustrationen_daten.qmd)
+
+## Selbst mit dem Code arbeiten
+
+1. Das Projekt über den Download-Button oben rechts als ZIP-Datei herunterladen und entpacken.
+2. Die ESS-Daten (`ESS8e02_3.dta`) nach kostenloser Registrierung über
+   [ess.sikt.no](https://ess.sikt.no/) herunterladen und in den Ordner `Daten` legen.
+   Die Kursdaten und die übrigen Datensätze sind bereits enthalten.
+3. Die `.Rproj`-Datei in RStudio öffnen.
+4. Eine `.qmd`-Datei öffnen und auf *Render* klicken.
+
+Alle Pfade im Code laufen über `here()`; ein `setwd()` ist nicht nötig. Eine genaue Anleitung
+zu den Daten steht in `Daten/README.md`.

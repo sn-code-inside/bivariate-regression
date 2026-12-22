@@ -1,0 +1,49 @@
+# R und RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Quarto: interne Zwischenstände
+/.quarto/
+*_cache/
+*.knit.md
+
+# Webseite: Der Ordner docs/ gehört vollständig ins Repo (inkl. *_files/).
+# Ausgeschlossen werden nur Render-Reste neben den Quelldateien.
+/01_Beispielanwendungen/**/*.html
+/01_Beispielanwendungen/**/*_files/
+/02_Illustrationen/**/*.html
+/02_Illustrationen/**/*_files/
+/index.html
+/index_files/
+
+# Exportierte Buchgrafiken: erst hochladen, wenn die Rechte geklärt sind.
+# Der Ordner selbst muss existieren (ggsave() schreibt hinein), daher bleibt
+# die README darin im Repo.
+Abbildungen/*
+!Abbildungen/README.md
+
+# Alter Ausgabeordner und interne Hilfsskripte
+/Dokumente/
+/Hilfsskripte*/
+umstellung_website.R
+
+# LaTeX-Reste
+*.aux
+*.log
+*.toc
+*.tex
+
+# ESS-Daten dürfen nicht weitergegeben werden (Bezug über ess.sikt.no)
+Daten/ESS*.dta
+Daten/*.sav
+Daten/*.csv
+
+# Betriebssystem und Office
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+
+**/*.quarto_ipynb

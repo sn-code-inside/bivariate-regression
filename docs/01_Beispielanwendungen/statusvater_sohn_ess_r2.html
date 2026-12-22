@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Marco Giesselmann">
+
+<title>Intergenerationale intrafamiliäre Bildungshomogenität – Bivariate Regression und Korrelation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-f1b8ffe018e27b3e49848c173bc17ec4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Keine Treffer",
+    "search-matching-documents-text": "Treffer",
+    "search-copy-link-title": "Link in die Suche kopieren",
+    "search-hide-matches-text": "Zusätzliche Treffer verbergen",
+    "search-more-match-text": "weitere Treffer in diesem Dokument",
+    "search-more-matches-text": "weitere Treffer in diesem Dokument",
+    "search-clear-button-title": "Zurücksetzen",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Abbrechen",
+    "search-submit-button-title": "Abschicken",
+    "search-label": "Suchen"
+  }
+}</script>
+<style>
+pre code { font-size: 0.85em; }
+</style>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Bivariate Regression und Korrelation</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Suchen"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Navigation umschalten" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/sn-code-inside/bivariate-regression/archive/refs/heads/main.zip"> <i class="bi bi-download" role="img" aria-label="Projekt als ZIP-Datei herunterladen">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/sn-code-inside/bivariate-regression"> <i class="bi bi-github" role="img" aria-label="Repository auf GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Seitenleiste umschalten" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../01_Beispielanwendungen/mig_bild_ess.html">Praxisbeispiele mit ESS-Daten</a></li><li class="breadcrumb-item"><a href="../01_Beispielanwendungen/statusvater_sohn_ess_r2.html">Intergenerationale intrafamiliäre Bildungshomogenität</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Seitenleiste umschalten" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Startseite</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Praxisbeispiele mit Kursdaten</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Abschnitt umschalten">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../01_Beispielanwendungen/polpos_age_kurs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Alter und politische Position (Kursdaten)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../01_Beispielanwendungen/lifesat_lifesat_kurs_r2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Aktuelle und letztjährige Lebenszufriedenheit (Kursdaten)</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Praxisbeispiele mit ESS-Daten</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Abschnitt umschalten">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../01_Beispielanwendungen/mig_bild_ess.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bildung und Migrationswertschätzung</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../01_Beispielanwendungen/statusvater_sohn_ess_r2.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Intergenerationale intrafamiliäre Bildungshomogenität</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../01_Beispielanwendungen/klima_alter_ess_nonlin.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Quadratische Regression: Alter und Klimaverantwortung</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../01_Beispielanwendungen/polintr_educ_log.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Logarithmische Regression: Bildung und politisches Interesse</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Illustrationen</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Abschnitt umschalten">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../02_Illustrationen/simulationen.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Simulationen und Illustrationen</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../02_Illustrationen/illustrationen_daten.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Abbildungen mit weiteren Datensätzen</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Auf dieser Seite</h2>
+   
+  <ul>
+  <li><a href="#vorbereitung-einlesen-der-daten-und-aktivieren-der-nötigen-packages" id="toc-vorbereitung-einlesen-der-daten-und-aktivieren-der-nötigen-packages" class="nav-link active" data-scroll-target="#vorbereitung-einlesen-der-daten-und-aktivieren-der-nötigen-packages"><span class="header-section-number">1</span> Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages</a></li>
+  <li><a href="#datenaufbereitung" id="toc-datenaufbereitung" class="nav-link" data-scroll-target="#datenaufbereitung"><span class="header-section-number">2</span> Datenaufbereitung</a>
+  <ul class="collapse">
+  <li><a href="#auswahl-der-merkmalsträger" id="toc-auswahl-der-merkmalsträger" class="nav-link" data-scroll-target="#auswahl-der-merkmalsträger"><span class="header-section-number">2.1</span> Auswahl der Merkmalsträger</a></li>
+  <li><a href="#auswahl-und-rekodierung-der-merkmale" id="toc-auswahl-und-rekodierung-der-merkmale" class="nav-link" data-scroll-target="#auswahl-und-rekodierung-der-merkmale"><span class="header-section-number">2.2</span> Auswahl und Rekodierung der Merkmale</a></li>
+  <li><a href="#inspektion-der-daten" id="toc-inspektion-der-daten" class="nav-link" data-scroll-target="#inspektion-der-daten"><span class="header-section-number">2.3</span> Inspektion der Daten</a></li>
+  </ul></li>
+  <li><a href="#visuelle-inspektion-des-zusammenhangs-im-streudiagramm" id="toc-visuelle-inspektion-des-zusammenhangs-im-streudiagramm" class="nav-link" data-scroll-target="#visuelle-inspektion-des-zusammenhangs-im-streudiagramm"><span class="header-section-number">3</span> Visuelle Inspektion des Zusammenhangs im Streudiagramm</a></li>
+  <li><a href="#regressions--und-determinationskoeffizient" id="toc-regressions--und-determinationskoeffizient" class="nav-link" data-scroll-target="#regressions--und-determinationskoeffizient"><span class="header-section-number">4</span> Regressions- und Determinationskoeffizient</a></li>
+  <li><a href="#vorhersagen-und-vorhersageintervalle" id="toc-vorhersagen-und-vorhersageintervalle" class="nav-link" data-scroll-target="#vorhersagen-und-vorhersageintervalle"><span class="header-section-number">5</span> Vorhersagen und Vorhersageintervalle</a></li>
+  <li><a href="#vorhersageband" id="toc-vorhersageband" class="nav-link" data-scroll-target="#vorhersageband"><span class="header-section-number">6</span> Vorhersageband</a>
+  <ul class="collapse">
+  <li><a href="#krümmung-des-vorhersagebandes" id="toc-krümmung-des-vorhersagebandes" class="nav-link" data-scroll-target="#krümmung-des-vorhersagebandes"><span class="header-section-number">6.1</span> Krümmung des Vorhersagebandes</a></li>
+  <li><a href="#anteil-der-beobachtungen-im-vorhersageband" id="toc-anteil-der-beobachtungen-im-vorhersageband" class="nav-link" data-scroll-target="#anteil-der-beobachtungen-im-vorhersageband"><span class="header-section-number">6.2</span> Anteil der Beobachtungen im Vorhersageband</a></li>
+  </ul></li>
+  <li><a href="#referenzen" id="toc-referenzen" class="nav-link" data-scroll-target="#referenzen">Referenzen</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/sn-code-inside/bivariate-regression/blob/main/01_Beispielanwendungen/statusvater_sohn_ess_r2.qmd" class="toc-action"><i class="bi bi-github"></i>Quellcode anzeigen</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../01_Beispielanwendungen/mig_bild_ess.html">Praxisbeispiele mit ESS-Daten</a></li><li class="breadcrumb-item"><a href="../01_Beispielanwendungen/statusvater_sohn_ess_r2.html">Intergenerationale intrafamiliäre Bildungshomogenität</a></li></ol></nav>
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">Intergenerationale intrafamiliäre Bildungshomogenität</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Autor:in</div>
+    <div class="quarto-title-meta-contents">
+             <p>Marco Giesselmann </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>Hier werden regressionsbasierte Analysen zum Zusammenhang zwischen der väterlichen Bildung und der Bildung des Kindes bzw. der Befragungsperson in der Schweiz dokumentiert. Die Operationalisierung der sozialen Herkunft über ein väterliches Attribut ergibt sich aus der Statuslogik in Kontexten mit vorherrschendem männlichem Ernährermodell, in dem der Bildungs- und Erwerbsstatus des Mannes prägend für den sozioökonomischen Status der Familie ist. Die Analysen beruhen auf Daten des European Social Survey (ESS) und haben didaktischen Charakter; sie demonstrieren die Anwendung grundlegender bivariater Regressionstechniken mit Fokus auf das Maß der Erklärungskraft in einem für die sozialwissenschaftliche Praxis typischen Datenszenario (viele Beobachtungen mit Messungen auf diskretem Niveau). Die hier dokumentierten Analysen zeichnen im Wesentlichen die Ergebnisse nach, die im Rahmen des Bandes „Bivariate Regression und Korrelation“ der Reihe „Quantitative Sozialforschung“ (Springer VS) didaktisch motiviert werden.</strong></p>
+<section id="vorbereitung-einlesen-der-daten-und-aktivieren-der-nötigen-packages" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="vorbereitung-einlesen-der-daten-und-aktivieren-der-nötigen-packages"><span class="header-section-number">1</span> Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Noch nicht installierte Packages ermitteln und installieren</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># %in% prüft für jedes Element, ob es in der zweiten Liste vorkommt;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># ! kehrt das Ergebnis um (zu: nicht vorkommt)</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  packages     <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"haven"</span>, <span class="st">"dplyr"</span>, <span class="st">"ggplot2"</span>, <span class="st">"here"</span>, <span class="st">"ggeffects"</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  packages_neu <span class="ot">&lt;-</span> packages[<span class="sc">!</span>packages <span class="sc">%in%</span> <span class="fu">installed.packages</span>()[, <span class="st">"Package"</span>]]</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(packages_neu) <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="fu">install.packages</span>(packages_neu)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Packages aktivieren</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(haven)     <span class="co"># Datenintegration         (Wickham et al., 2025)</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(dplyr)     <span class="co"># Datenmanagement          (Wickham, François et al., 2026)</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(ggplot2)   <span class="co"># Visualisierungen         (Wickham, 2016)</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(here)      <span class="co"># Dateipfade               (Müller, 2025)</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(ggeffects) <span class="co"># Vorhersagen aus Modellen (Lüdecke, 2018)</span></span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Die Daten liegen im Unterordner <code>Daten</code> des Projektordners. Den Pfad dorthin setzen wir mit <code>here()</code> aus dem gleichnamigen Package zusammen: <code>here("Daten", "ESS8e02_3.dta")</code> erzeugt auf jedem Betriebssystem den korrekten Pfad, ein <code>setwd()</code> mit einem absoluten Pfad wird damit überflüssig. Ausgangspunkt ist dabei immer der Projektordner, also der Ordner, in dem die <code>.Rproj</code>-Datei liegt.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Daten einlesen</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  ess8 <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="fu">here</span>(<span class="st">"Daten"</span>, <span class="st">"ESS8e02_3.dta"</span>))</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Hinweis
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Achtung: Die hier vorgestellte Routine ist auf einen Ausgangsdatensatz im Stata-Format ausgerichtet. Wenn Sie die Befehle direkt übertragen wollen, müssen Sie sicherstellen, dass Sie die entsprechende Version heruntergeladen und lokal (im Daten-Ordner) gespeichert haben. Der Datensatz kann kostenlos auf <a href="https://ess.sikt.no/">ess.sikt.no</a> im Stata-Format bezogen werden.</p>
+</div>
+</div>
+</section>
+<section id="datenaufbereitung" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="datenaufbereitung"><span class="header-section-number">2</span> Datenaufbereitung</h2>
+<p>Die beiden Variablen werden vor dem Hintergrund der Fragestellung analysiert, wie stark die Prägekraft der sozialen Bildungsherkunft auf die eigene Bildung ist. Wir steigen mit dem Datenmanagement, der Variablensuche und der Dateninspektion ein – typische Arbeitsschritte vor dem Einstieg in jede bi- oder multivariate Analyse.</p>
+<section id="auswahl-der-merkmalsträger" class="level3" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="auswahl-der-merkmalsträger"><span class="header-section-number">2.1</span> Auswahl der Merkmalsträger</h3>
+<p>Wir beschränken die empirische Untersuchung auf die Schweiz und erstellen daher einen neuen Teildatensatz <code>ess8_ch</code>. Mit <code>filter()</code> aus dem Package <code>dplyr</code> behalten wir nur diejenigen Zeilen (also Merkmalsträger), für die <code>cntry == "CH"</code> gilt, wobei <code>==</code> der Vergleichsoperator ist.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Schweizer Teilstichprobe</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  ess8_ch <span class="ot">&lt;-</span> <span class="fu">filter</span>(ess8, cntry <span class="sc">==</span> <span class="st">"CH"</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dim</span>(ess8_ch)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1525  535</code></pre>
+</div>
+</div>
+<p><code>dim()</code> gibt die Dimensionen des Datensatzes an: Zeilen (Merkmalsträger) und Spalten (Variablen). Der neu gebildete Teildatensatz enthält nach wie vor die gleichen 535 Variablen des Originaldatensatzes, die Anzahl der Beobachtungen ist aber von 44’387 auf 1525 reduziert, da wir nur noch in der Schweiz lebende Personen einbinden.</p>
+</section>
+<section id="auswahl-und-rekodierung-der-merkmale" class="level3" data-number="2.2">
+<h3 data-number="2.2" class="anchored" data-anchor-id="auswahl-und-rekodierung-der-merkmale"><span class="header-section-number">2.2</span> Auswahl und Rekodierung der Merkmale</h3>
+<p>Wir verwenden die Variable <code>eduyrs</code> für die metrische Messung der Bildung der Befragungsperson und die klassifizierte Variable <code>edlvfdch</code> als Indikator für die Bildungsherkunft. Mit <code>select()</code> behalten wir, in erster Linie aus Gründen der Übersichtlichkeit, nur diese beiden Variablen (plus die ID <code>idno</code> als Referenz).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Variablen auswählen</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  ess8_ch <span class="ot">&lt;-</span> <span class="fu">select</span>(ess8_ch, idno, eduyrs, edlvfdch)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Der Teildatensatz enthält weiterhin 1525 Personen aus der Schweiz, die Anzahl der Merkmale ist jedoch von 535 auf 3 reduziert.</p>
+<p>Da es im ESS keine metrische Abfrage des elterlichen Bildungshintergrunds gibt, rekodieren wir die klassifizierte Bildungsvariable in ein analoges metrisches Raster. Wir orientieren uns dabei an einer aus den Daten abgeleiteten Korrespondenztabelle von Bildungsjahren und Bildungsklassifikation. Mit <code>mutate()</code> legen wir eine neue Variable an. <code>case_when()</code> ordnet dabei jeder Bedingung (links von <code>~</code>) einen neuen Wert zu (rechts von <code>~</code>); alle Fälle, auf die keine Bedingung zutrifft, erhalten den Wert hinter <code>.default</code>.</p>
+<p>Zuvor lassen wir uns die Kategorien der Bildungsvariable des Vaters anzeigen. Durch das Zeichen <code>$</code> greift R auf eine bestimmte Variable (Spalte) innerhalb eines Datensatzes zu: <code>ess8_ch$edlvfdch</code> bedeutet „die Variable <code>edlvfdch</code> des Datensatzes <code>ess8_ch</code>“. Das zweite <code>$</code> wählt aus den Attributen der Variable nur die Wertelabels aus.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Kategorien der Bildungsvariable des Vaters anzeigen</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">attributes</span>(ess8_ch<span class="sc">$</span>edlvfdch)<span class="sc">$</span>labels</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                                                      Incompleted primary school 
+                                                                               1 
+                                                                  Primary school 
+                                                                               2 
+                                               Secondary education (first stage) 
+                                                                               3 
+     Additional year of secondary education, preparation for vocational training 
+                                                                               4 
+                                             General training school (2-3 years) 
+                                                                               5 
+                                          Baccalaureate preparing for university 
+                                                                               6 
+                  Baccalaureate for adults or apprenticeship after Baccalaureate 
+                                                                               7 
+                     Diploma for teaching in primary school or preprimary school 
+                                                                               8 
+                                                        Vocational baccalaureate 
+                                                                               9 
+                                             Vocational baccalaureate for adults 
+                                                                              10 
+                Elementary vocational training (enterprise and school, 1-2 year) 
+                                                                              11 
+                    Apprenticeship (vocational training, dual system, 3-4 years) 
+                                                                              12 
+              Second vocational training (or apprenticeship as second education) 
+                                                                              13 
+Advanced vocational qualification (specialization exam, federal certificate or d 
+                                                                              14 
+Higher vocational training (diploma in domains such as technical, administration 
+                                                                              15 
+Higher vocational training (diploma of some specific high schools having obtaine 
+                                                                              16 
+             University of applied science and pedagogical university (Bachelor) 
+                                                                              17 
+               University of applied science and pedagogical university (Master) 
+                                                                              18 
+                                         University diploma (intermediary level) 
+                                                                              19 
+University diploma and post-graduate (including technical) (Bachelor and short u 
+                                                                              20 
+University diploma and post-graduate (including technical) (degree requiring mor 
+                                                                              21 
+             University diploma and post-graduate (including technical) (Master) 
+                                                                              22 
+                                                                 Doctoral degree 
+                                                                              23 
+                                                                           Other 
+                                                                            5555 
+                                                                         Refusal 
+                                                                              NA 
+                                                                      Don't know 
+                                                                              NA 
+                                                                       No answer 
+                                                                              NA </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Metrisierung der Bildungskategorien des Vaters in Bildungsjahre</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Links steht die Kategorie, rechts die zugeordneten Bildungsjahre;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># alle übrigen (auch fehlende) Werte werden zu NA</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  ess8_ch <span class="ot">&lt;-</span> <span class="fu">mutate</span>(ess8_ch,</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">f_eduyrs =</span> <span class="fu">case_when</span>(</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">1</span>  <span class="sc">~</span> <span class="dv">8</span>,   edlvfdch <span class="sc">==</span> <span class="dv">2</span>  <span class="sc">~</span> <span class="dv">6</span>,   edlvfdch <span class="sc">==</span> <span class="dv">3</span>  <span class="sc">~</span> <span class="dv">9</span>,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">4</span>  <span class="sc">~</span> <span class="dv">10</span>,  edlvfdch <span class="sc">==</span> <span class="dv">5</span>  <span class="sc">~</span> <span class="dv">12</span>,  edlvfdch <span class="sc">==</span> <span class="dv">6</span>  <span class="sc">~</span> <span class="dv">12</span>,</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">7</span>  <span class="sc">~</span> <span class="dv">9</span>,   edlvfdch <span class="sc">==</span> <span class="dv">8</span>  <span class="sc">~</span> <span class="dv">15</span>,  edlvfdch <span class="sc">==</span> <span class="dv">9</span>  <span class="sc">~</span> <span class="dv">12</span>,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">10</span> <span class="sc">~</span> <span class="dv">9</span>,   edlvfdch <span class="sc">==</span> <span class="dv">11</span> <span class="sc">~</span> <span class="dv">9</span>,   edlvfdch <span class="sc">==</span> <span class="dv">12</span> <span class="sc">~</span> <span class="dv">10</span>,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">13</span> <span class="sc">~</span> <span class="dv">10</span>,  edlvfdch <span class="sc">==</span> <span class="dv">14</span> <span class="sc">~</span> <span class="dv">9</span>,   edlvfdch <span class="sc">==</span> <span class="dv">15</span> <span class="sc">~</span> <span class="dv">13</span>,</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">16</span> <span class="sc">~</span> <span class="dv">11</span>,  edlvfdch <span class="sc">==</span> <span class="dv">17</span> <span class="sc">~</span> <span class="dv">17</span>,  edlvfdch <span class="sc">==</span> <span class="dv">18</span> <span class="sc">~</span> <span class="dv">18</span>,</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">19</span> <span class="sc">~</span> <span class="dv">16</span>,  edlvfdch <span class="sc">==</span> <span class="dv">20</span> <span class="sc">~</span> <span class="dv">16</span>,  edlvfdch <span class="sc">==</span> <span class="dv">21</span> <span class="sc">~</span> <span class="dv">18</span>,</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">22</span> <span class="sc">~</span> <span class="dv">19</span>,  edlvfdch <span class="sc">==</span> <span class="dv">23</span> <span class="sc">~</span> <span class="dv">20</span>,</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>      <span class="at">.default =</span> <span class="cn">NA</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="inspektion-der-daten" class="level3" data-number="2.3">
+<h3 data-number="2.3" class="anchored" data-anchor-id="inspektion-der-daten"><span class="header-section-number">2.3</span> Inspektion der Daten</h3>
+<p>Im nächsten vorbereitenden Schritt inspizieren wir die ausgewählten Variablen. Besonderes Augenmerk liegt auf der Ermittlung der Skalierung, der Bedeutung der einzelnen Ausprägungen, univariaten Kennwerten sowie der Anzahl und Kodierung der fehlenden Werte. Wir können dazu entweder im Codebook nachschauen oder uns über den <code>attributes()</code>-Befehl einen raschen Überblick verschaffen.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Bildungsjahre der Befragungsperson</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">attributes</span>(ess8_ch<span class="sc">$</span>eduyrs)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$label
+[1] "Years of full-time education completed"
+
+$haven_meta
+&lt;haven::meta_var_stata&gt;
+@format: "%4.0g"
+@type  : "byte"
+
+$class
+[1] "haven_labelled" "vctrs_vctr"     "double"        
+
+$labels
+   Refusal Don't know  No answer 
+        NA         NA         NA </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(ess8_ch<span class="sc">$</span>eduyrs)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max.     NAs 
+    0.0     9.0    10.0    11.3    13.0    26.0       3 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist</span>(ess8_ch<span class="sc">$</span>eduyrs)  <span class="co"># schnelles Histogramm mit Base R, genügt zur Inspektion</span></span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="statusvater_sohn_ess_r2_files/figure-html/inspektion-1.png" class="img-fluid figure-img" alt="Zwei einfache Base-R-Histogramme zur Verteilungsinspektion der eigenen und der väterlichen Bildungsjahre. x: eigene bzw. väterliche Bildungsjahre, y: Häufigkeit" width="768"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sd</span>(ess8_ch<span class="sc">$</span>eduyrs, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 3.496909</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Bildungsjahre des Vaters (rekodiert)</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(ess8_ch<span class="sc">$</span>f_eduyrs)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max.     NAs 
+   6.00    9.00   10.00   10.71   10.00   20.00     105 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist</span>(ess8_ch<span class="sc">$</span>f_eduyrs)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="statusvater_sohn_ess_r2_files/figure-html/inspektion-2.png" class="img-fluid figure-img" alt="Zwei einfache Base-R-Histogramme zur Verteilungsinspektion der eigenen und der väterlichen Bildungsjahre. x: eigene bzw. väterliche Bildungsjahre, y: Häufigkeit" width="768"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sd</span>(ess8_ch<span class="sc">$</span>f_eduyrs, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 3.355359</code></pre>
+</div>
+</div>
+<p>Mit dem <code>summary()</code>-Befehl (und einem Abgleich mit dem Codebook bzw. dem <code>attributes()</code>-Befehl) können wir kontrollieren, ob die Variablen korrekt kodiert sind. Die Bildungsvariable <code>eduyrs</code> wird anhand der abgeschlossenen Bildungsjahre bemessen, mit einem Minimum von 0 und einem Maximum von 26 Bildungsjahren. In unserem Datensatz schließen die Befragten im Durchschnitt ca. 11 Bildungsjahre ab. Infolge der alternativen, indirekten Operationalisierung weisen die Bildungsjahre des Vaters eine leicht abgewandelte Verteilungsform auf, die arithmetischen Mittel entsprechen sich gleichwohl näherungsweise.</p>
+<p>Die Standardabweichung berechnet <code>summary()</code> nicht, daher berechnen wir sie separat mit <code>sd()</code>. Das Argument <code>na.rm = TRUE</code> weist R an, fehlende Werte vor der Berechnung zu entfernen, da <code>sd()</code> ansonsten bei Vorhandensein von <code>NA</code>s selbst <code>NA</code> zurückgeben würde.</p>
+<p>Aus der <code>summary()</code>-Ausgabe lesen wir zudem die Anzahl fehlender Werte ab: 3 Personen haben keine gültige Angabe zu den eigenen Bildungsjahren, 105 keine zur Bildung des Vaters. Da eine Person bei beiden Variablen keinen gültigen Wert hat, fallen insgesamt 107 Personen aus den bivariaten Analysen heraus (N = 1418).</p>
+</section>
+</section>
+<section id="visuelle-inspektion-des-zusammenhangs-im-streudiagramm" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="visuelle-inspektion-des-zusammenhangs-im-streudiagramm"><span class="header-section-number">3</span> Visuelle Inspektion des Zusammenhangs im Streudiagramm</h2>
+<p>Grafiken erstellen wir mit dem Package <code>ggplot2</code>: Wir definieren zunächst die Datenbasis und das <em>Aesthetic Mapping</em> (Zuordnung der Variablen zu den Achsen) und fügen dann schrittweise <em>Geometrien</em> (Punkte, Linien) sowie weitere Ebenen (Skalen, Beschriftungen usw.) mit <code>+</code> hinzu. Da beide Variablen nur ganzzahlige Werte annehmen, lägen viele Punkte exakt übereinander. <code>geom_jitter()</code> fügt deshalb jedem Punkt eine kleine zufällige Abweichung hinzu, sodass sich überlappende Punkte trennen; der Parameter <code>alpha</code> bestimmt die Transparenz der Punkte, wodurch Bereiche mit vielen Datenpunkten als dunklere Wolken und seltene Wertekombinationen als einzelne blasse Punkte sichtbar werden. Mit <code>geom_smooth(method = "lm")</code> binden wir zusätzlich die Regressionsgerade ein.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Streudiagramm mit Jitter und Regressionsgerade</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(ess8_ch, <span class="fu">aes</span>(<span class="at">x =</span> f_eduyrs, <span class="at">y =</span> eduyrs)) <span class="sc">+</span>           <span class="co"># Daten und Achsenzuordnung</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_jitter</span>(<span class="at">alpha =</span> <span class="fl">0.2</span>, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span>                     <span class="co"># Jitter und Transparenz</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span>  <span class="co"># Regressionsgerade</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">26</span>, <span class="dv">2</span>)) <span class="sc">+</span>             <span class="co"># x-Achse: alle 2 Jahre</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">26</span>, <span class="dv">2</span>)) <span class="sc">+</span>             <span class="co"># y-Achse: alle 2 Jahre</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_bw</span>() <span class="sc">+</span>                                             <span class="co"># Design: u. a. mit Gitter</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">title    =</span> <span class="st">"Bildungshomogenität in der Familie"</span>,</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">subtitle =</span> <span class="fu">paste</span>(<span class="st">"Streudiagramm zum Zusammenhang zwischen väterlicher"</span>,</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>                       <span class="st">"und eigener Bildung"</span>),</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>      <span class="at">x        =</span> <span class="st">"Bildungsjahre des Vaters"</span>,</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>      <span class="at">y        =</span> <span class="st">"Bildungsjahre"</span>,</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>      <span class="at">caption  =</span> <span class="st">"Daten: ESS8 (2016), Teilstichprobe CH, N = 1418."</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>      <span class="at">plot.title    =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">20</span>),</span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>      <span class="at">plot.subtitle =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"italic"</span>),</span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.title.x  =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">18</span>),</span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.title.y  =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">18</span>),</span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.text.x   =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>),</span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.text.y   =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>)</span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="statusvater_sohn_ess_r2_files/figure-html/streudiagramm-1.png" class="img-fluid figure-img" alt="Streudiagramm mit Jitter: eigene Bildungsjahre nach den Bildungsjahren des Vaters, mit deutlich positivem Zusammenhang. x: Bildungsjahre des Vaters (UV), y: eigene Bildungsjahre (AV)" width="768"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafik exportieren</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.3.png"</span>),</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">18</span>, <span class="at">height =</span> <span class="dv">14</span>, <span class="at">dpi =</span> <span class="dv">500</span>, <span class="at">units =</span> <span class="st">"cm"</span>)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.3.eps"</span>),</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">18</span>, <span class="at">height =</span> <span class="dv">14</span>, <span class="at">units =</span> <span class="st">"cm"</span>,</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">device =</span> cairo_ps, <span class="at">fallback_resolution =</span> <span class="dv">600</span>)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.3.pdf"</span>),</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">18</span>, <span class="at">height =</span> <span class="dv">14</span>, <span class="at">units =</span> <span class="st">"cm"</span>,</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>         <span class="at">device =</span> cairo_pdf)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Das Streudiagramm zeigt einen deutlich positiven Zusammenhang: Mit zunehmender Bildung des Vaters verschiebt sich auch die Verteilung der persönlichen Bildungsjahre nach oben.</p>
+</section>
+<section id="regressions--und-determinationskoeffizient" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="regressions--und-determinationskoeffizient"><span class="header-section-number">4</span> Regressions- und Determinationskoeffizient</h2>
+<p>Das Modell schätzen wir mit <code>lm()</code> („linear model“). Die Modellformel <code>eduyrs ~ f_eduyrs</code> liest sich als „eduyrs in Abhängigkeit von f_eduyrs“: Links der Tilde <code>~</code> steht die abhängige Variable (AV) und rechts davon die unabhängige(n) Variable(n) (UV).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Regressionsgerade schätzen: eigene Bildung ~ Bildung des Vaters</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  fit_bildung <span class="ot">&lt;-</span> <span class="fu">lm</span>(eduyrs <span class="sc">~</span> f_eduyrs, <span class="at">data =</span> ess8_ch)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  fit_bildung</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = eduyrs ~ f_eduyrs, data = ess8_ch)
+
+Coefficients:
+(Intercept)     f_eduyrs  
+     7.8792       0.3267  </code></pre>
+</div>
+</div>
+<p>Der Basisoutput des <code>lm()</code>-Befehls weist Konstante und Regressionskoeffizient aus: Die vorhergesagten Bildungsjahre werden mit jedem zusätzlichen Bildungsjahr des Vaters im Mittel um 0,33 Einheiten größer.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ausführlicher Regressionsoutput</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(fit_bildung)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = eduyrs ~ f_eduyrs, data = ess8_ch)
+
+Residuals:
+   Min     1Q Median     3Q    Max 
+-9.839 -2.146 -1.146  1.854 11.914 
+
+Coefficients:
+            Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)  7.87922    0.29461   26.75   &lt;2e-16 ***
+f_eduyrs     0.32665    0.02627   12.43   &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 3.311 on 1416 degrees of freedom
+  (107 observations deleted due to missingness)
+Multiple R-squared:  0.09842,   Adjusted R-squared:  0.09779 
+F-statistic: 154.6 on 1 and 1416 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+<p>Im Hintergrund legt der Befehl weitere Parameter der Regressionsanalyse an. Mit <code>summary()</code> erhalten wir den ausführlichen Regressionsoutput, darunter Standardfehler, p-Werte und das R² (<code>Multiple R-squared</code>); eine ausführliche Erläuterung aller Bestandteile findet sich im Praxisbeispiel zu Bildung und Migrationswertschätzung. Hier erkennen wir anhand des R², dass die Bildung des Vaters 9,8 % der Variation der eigenen Bildungsjahre erklären kann.</p>
+</section>
+<section id="vorhersagen-und-vorhersageintervalle" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="vorhersagen-und-vorhersageintervalle"><span class="header-section-number">5</span> Vorhersagen und Vorhersageintervalle</h2>
+<p>Die vorhergesagte Anzahl persönlicher Bildungsjahre auf Basis der väterlichen Bildungsjahre lässt sich mit dem Befehl <code>ggpredict()</code> aus dem Package <code>ggeffects</code> ermitteln. Er berechnet die vorhergesagten Werte der AV für ausgewählte Werte der UV, die in eckigen Klammern angegeben werden. Mit <code>interval = "prediction"</code> und <code>ci_level = 0.5</code> ergänzt er zusätzlich die Grenzen der 50 %-Vorhersageintervalle:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vorhersagen mit 50 %-Vorhersageintervall für ausgewählte Werte</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggpredict</span>(fit_bildung,</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>            <span class="at">terms    =</span> <span class="st">"f_eduyrs[8, 12, 16, 20]"</span>,</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">interval =</span> <span class="st">"prediction"</span>,</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">ci_level =</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># Predicted values of Years of full-time education completed
+
+f_eduyrs | Predicted |       50% CI
+-----------------------------------
+       8 |     10.49 |  8.26, 12.73
+      12 |     11.80 |  9.56, 14.03
+      16 |     13.11 | 10.87, 15.34
+      20 |     14.41 | 12.17, 16.65</code></pre>
+</div>
+</div>
+</section>
+<section id="vorhersageband" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="vorhersageband"><span class="header-section-number">6</span> Vorhersageband</h2>
+<p>Das 50 %-Vorhersageband markiert den Bereich der Verteilung, der 50 % aller Werte enthält (in dem also ein weiterer Fall mit 50 % Sicherheit liegt). Seine Gestalt wird durch die Erklärungskraft des Regressionsfits und somit den Koeffizienten R² dominiert – sein oberer und unterer Grenzverlauf wirken daher linear. Tatsächlich fließt aber auch inferenzstatistische Information zur Parametersicherheit (welche in der Mitte der x-Variable größer und an den Rändern schwächer ist) mit in das Vorhersageband bzw. die Vorhersageintervalle ein. Daher sollten die (leider nicht automatisch in den <code>ggplot</code> integrierbaren) Grenzen des Vorhersagebandes nicht als linear modelliert werden – auch wenn sie in der Regel als linear erscheinen. Die hier vorgeschlagene Einbindungsroutine orientiert sich an der Integrationslogik der Konfidenzbänder über <code>geom_smooth()</code> (bzw. den unter dessen Haube ablaufenden Routinen).</p>
+<p>Gleichzeitig Grundlage und wichtigste Ableitung des Vorhersagebandes ist das <strong><em>Vorhersageintervall</em></strong>. Dieses gibt den Bereich um einen durch die Regression vorhergesagten y-Wert an, in dem sich die reale y-Ausprägung eines Falls mit bestimmter Sicherheit befindet.</p>
+<p>Vorhersageintervalle können über die einfache Vorhersagefunktion von <code>ggpredict()</code> abgerufen werden: Da die Grenzen eines Vorhersageintervalls nicht exakt linear verlaufen, ist es redlich, zunächst möglichst viele, möglichst nah beieinanderliegende Vorhersageintervalle zu ermitteln (deren Grenzpunkte dann im zweiten Schritt zum Vorhersageband verknüpft werden).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Sicherheitsniveaus festlegen</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  niveau_vb <span class="ot">&lt;-</span> <span class="fl">0.50</span>    <span class="co"># Vorhersageband</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  niveau_kb <span class="ot">&lt;-</span> <span class="fl">0.9999</span>  <span class="co"># Konfidenzband der Regressionsgeraden</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Vorhersagen samt Vorhersageintervall für viele, dicht liegende x-Werte</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 6:20 by = 0.05 ergibt 281 x-Werte im Wertebereich der Bildung des Vaters</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>  vorhersagen <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(fit_bildung,</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>                           <span class="at">terms    =</span> <span class="st">"f_eduyrs [6:20 by = 0.05]"</span>,</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>                           <span class="at">interval =</span> <span class="st">"prediction"</span>,</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>                           <span class="at">ci_level =</span> niveau_vb)</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Grenzen des Vorhersageintervalls bei x = 12 (für die Markierung in der Grafik)</span></span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>  <span class="co"># [Zeilen, Spalten]: Zeile mit x = 12 auswählen, alle Spalten behalten</span></span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>  vorhersage_x12 <span class="ot">&lt;-</span> vorhersagen[vorhersagen<span class="sc">$</span>x <span class="sc">==</span> <span class="dv">12</span>, ]</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Der hier erstellte Datensatz <code>vorhersagen</code> enthält nun zu mehreren x-Werten entsprechende y-Vorhersagen sowie die unteren und oberen Grenzwerte der jeweiligen Vorhersageintervalle. Diese werden nun per <code>geom_ribbon()</code> im <code>ggplot()</code> miteinander verknüpft und in eine durch sie umschlossene Fläche – <strong>das Vorhersageband</strong> – verwandelt.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Streudiagramm mit Vorhersageband (rot) und Konfidenzband (blau)</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(ess8_ch, <span class="fu">aes</span>(<span class="at">x =</span> f_eduyrs, <span class="at">y =</span> eduyrs)) <span class="sc">+</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_jitter</span>(<span class="at">alpha =</span> <span class="fl">0.04</span>, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Konfidenzband der Regressionsgeraden</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">TRUE</span>, <span class="at">level =</span> niveau_kb,</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>                <span class="at">fill =</span> <span class="st">"blue"</span>, <span class="at">alpha =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Vorhersageband: Grenzen der Vorhersageintervalle als gestrichelte Linien;</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># inherit.aes = FALSE: Achsenzuordnung aus ggplot() nicht übernehmen,</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># da die Daten hier aus dem Datensatz vorhersagen stammen</span></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_ribbon</span>(<span class="at">data =</span> vorhersagen,</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>                <span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high),</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>                <span class="at">color =</span> <span class="st">"red"</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">fill =</span> <span class="cn">NA</span>, <span class="at">inherit.aes =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Einzelnes Vorhersageintervall bei x = 12 als senkrechte Linie</span></span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">annotate</span>(<span class="st">"segment"</span>, <span class="at">x =</span> <span class="dv">12</span>, <span class="at">xend =</span> <span class="dv">12</span>,</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>             <span class="at">y =</span> vorhersage_x12<span class="sc">$</span>conf.low, <span class="at">yend =</span> vorhersage_x12<span class="sc">$</span>conf.high,</span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a>             <span class="at">color =</span> <span class="st">"red"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">26</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">26</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb30-19"><a href="#cb30-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb30-20"><a href="#cb30-20" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Untertitel aus den Niveaus zusammensetzen; format() wandelt die Zahlen</span></span>
+<span id="cb30-21"><a href="#cb30-21" aria-hidden="true" tabindex="-1"></a>    <span class="co"># in Text um, decimal.mark = "," setzt das Dezimalkomma</span></span>
+<span id="cb30-22"><a href="#cb30-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb30-23"><a href="#cb30-23" aria-hidden="true" tabindex="-1"></a>      <span class="at">title    =</span> <span class="st">"Bildungshomogenität in der Familie"</span>,</span>
+<span id="cb30-24"><a href="#cb30-24" aria-hidden="true" tabindex="-1"></a>      <span class="at">subtitle =</span> <span class="fu">paste0</span>(<span class="st">"Streudiagramm mit "</span>,</span>
+<span id="cb30-25"><a href="#cb30-25" aria-hidden="true" tabindex="-1"></a>                        <span class="fu">format</span>(niveau_vb <span class="sc">*</span> <span class="dv">100</span>), <span class="st">" %-Vorhersageband (rot) und "</span>,</span>
+<span id="cb30-26"><a href="#cb30-26" aria-hidden="true" tabindex="-1"></a>                        <span class="fu">format</span>(niveau_kb <span class="sc">*</span> <span class="dv">100</span>, <span class="at">decimal.mark =</span> <span class="st">","</span>),</span>
+<span id="cb30-27"><a href="#cb30-27" aria-hidden="true" tabindex="-1"></a>                        <span class="st">" %-Konfidenzband (blau)"</span>),</span>
+<span id="cb30-28"><a href="#cb30-28" aria-hidden="true" tabindex="-1"></a>      <span class="at">x        =</span> <span class="st">"Bildungsjahre des Vaters"</span>,</span>
+<span id="cb30-29"><a href="#cb30-29" aria-hidden="true" tabindex="-1"></a>      <span class="at">y        =</span> <span class="st">"Bildungsjahre"</span>,</span>
+<span id="cb30-30"><a href="#cb30-30" aria-hidden="true" tabindex="-1"></a>      <span class="at">caption  =</span> <span class="st">"Daten: ESS8 (2016), Teilstichprobe CH, N = 1418."</span></span>
+<span id="cb30-31"><a href="#cb30-31" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb30-32"><a href="#cb30-32" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(</span>
+<span id="cb30-33"><a href="#cb30-33" aria-hidden="true" tabindex="-1"></a>      <span class="at">plot.title    =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">20</span>),</span>
+<span id="cb30-34"><a href="#cb30-34" aria-hidden="true" tabindex="-1"></a>      <span class="at">plot.subtitle =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"italic"</span>, <span class="at">size =</span> <span class="dv">9</span>),</span>
+<span id="cb30-35"><a href="#cb30-35" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.title.x  =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">18</span>),</span>
+<span id="cb30-36"><a href="#cb30-36" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.title.y  =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">18</span>),</span>
+<span id="cb30-37"><a href="#cb30-37" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.text.x   =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>),</span>
+<span id="cb30-38"><a href="#cb30-38" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.text.y   =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>)</span>
+<span id="cb30-39"><a href="#cb30-39" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="statusvater_sohn_ess_r2_files/figure-html/vorhersageband-1.png" class="img-fluid figure-img" alt="Streudiagramm mit Regressionsgerade und Vorhersageband; eine eingezeichnete Strecke markiert die Breite des Bandes an einer ausgewählten Position der x-Achse. x: Bildungsjahre des Vaters (UV), y: eigene Bildungsjahre (AV)" width="768"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafik exportieren</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.5_basis.png"</span>),</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">15</span>, <span class="at">height =</span> <span class="dv">15</span>, <span class="at">dpi =</span> <span class="dv">500</span>, <span class="at">units =</span> <span class="st">"cm"</span>)</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.5_basis.pdf"</span>),</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">15</span>, <span class="at">height =</span> <span class="dv">15</span>, <span class="at">units =</span> <span class="st">"cm"</span>,</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">device =</span> cairo_pdf)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="krümmung-des-vorhersagebandes" class="level3" data-number="6.1">
+<h3 data-number="6.1" class="anchored" data-anchor-id="krümmung-des-vorhersagebandes"><span class="header-section-number">6.1</span> Krümmung des Vorhersagebandes</h3>
+<p>Dass das Vorhersageband tatsächlich gekrümmt ist, wird typischerweise erst in Bereichen sichtbar, die sehr weit vom Zentrum der Verteilung entfernt liegen. Extrapolieren wir die Vorhersagen weit über den beobachteten Wertebereich hinaus, tritt die Krümmung deutlich hervor.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vorhersagen weit über den Wertebereich hinaus (x von 0 bis 550)</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  vorhersagen_extra <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(fit_bildung,</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">terms    =</span> <span class="st">"f_eduyrs [0:550 by = 5]"</span>,</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">interval =</span> <span class="st">"prediction"</span>,</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">ci_level =</span> <span class="fl">0.99</span>)</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Extrapoliertes Vorhersageband</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>(<span class="at">data =</span> ess8_ch, <span class="fu">aes</span>(<span class="at">x =</span> f_eduyrs, <span class="at">y =</span> eduyrs), <span class="at">alpha =</span> <span class="fl">0.05</span>) <span class="sc">+</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_ribbon</span>(<span class="at">data =</span> vorhersagen_extra,</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>                <span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high),</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>                <span class="at">color =</span> <span class="st">"red"</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">fill =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">data =</span> vorhersagen_extra, <span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">y =</span> predicted), <span class="at">color =</span> <span class="st">"blue"</span>) <span class="sc">+</span></span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">title    =</span> <span class="st">"Extrapoliertes Vorhersageband: Krümmung sichtbar"</span>,</span>
+<span id="cb32-17"><a href="#cb32-17" aria-hidden="true" tabindex="-1"></a>      <span class="at">subtitle =</span> <span class="st">"99 %-Vorhersageband"</span>,</span>
+<span id="cb32-18"><a href="#cb32-18" aria-hidden="true" tabindex="-1"></a>      <span class="at">x        =</span> <span class="st">"Bildungsjahre des Vaters (extrapoliert)"</span>,</span>
+<span id="cb32-19"><a href="#cb32-19" aria-hidden="true" tabindex="-1"></a>      <span class="at">y        =</span> <span class="st">"Bildungsjahre"</span>,</span>
+<span id="cb32-20"><a href="#cb32-20" aria-hidden="true" tabindex="-1"></a>      <span class="at">caption  =</span> <span class="st">"Daten: ESS8 (2016), Teilstichprobe CH, N = 1418."</span></span>
+<span id="cb32-21"><a href="#cb32-21" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="statusvater_sohn_ess_r2_files/figure-html/vorhersageband_extrapoliert-1.png" class="img-fluid figure-img" alt="Weit über den beobachteten Wertebereich hinaus extrapoliertes 99-Prozent- Vorhersageband, dessen Krümmung nach außen deutlich sichtbar wird. x: Bildungsjahre des Vaters, extrapoliert (UV), y: eigene Bildungsjahre (AV)" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="anteil-der-beobachtungen-im-vorhersageband" class="level3" data-number="6.2">
+<h3 data-number="6.2" class="anchored" data-anchor-id="anteil-der-beobachtungen-im-vorhersageband"><span class="header-section-number">6.2</span> Anteil der Beobachtungen im Vorhersageband</h3>
+<p>Ein 50 %-Vorhersageband sollte etwa die Hälfte der Beobachtungen einschließen. Das können wir direkt überprüfen. Da die Bildungsjahre nur ganzzahlige Werte annehmen, kann der Anteil vom nominellen Niveau abweichen.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vorhersageintervall für jeden im Modell verwendeten Fall berechnen</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  vb <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_bildung, <span class="at">interval =</span> <span class="st">"prediction"</span>, <span class="at">level =</span> niveau_vb)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Liegt der beobachtete Wert innerhalb seines Vorhersageintervalls?</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>  y       <span class="ot">&lt;-</span> fit_bildung<span class="sc">$</span>model<span class="sc">$</span>eduyrs</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>  im_band <span class="ot">&lt;-</span> y <span class="sc">&gt;=</span> vb[, <span class="st">"lwr"</span>] <span class="sc">&amp;</span> y <span class="sc">&lt;=</span> vb[, <span class="st">"upr"</span>]</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(im_band)   <span class="co"># Anzahl der Beobachtungen im Vorhersageband</span></span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 884</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mean</span>(im_band)  <span class="co"># Anteil: Mittelwert von TRUE (= 1) und FALSE (= 0)</span></span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.6234133</code></pre>
+</div>
+</div>
+<p>Hier liegen 62 % der Beobachtungen innerhalb des Vorhersagebands, also deutlich mehr als 50 %. Das liegt an der diskreten und stark auf 9 bis 13 Jahre konzentrierten Verteilung der Bildungsjahre, zudem setzen Vorhersageintervalle normalverteilte Residuen voraus, was hier nur näherungsweise gilt.</p>
+</section>
+</section>
+<section id="referenzen" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="referenzen">Referenzen</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-ess8" class="csl-entry" role="listitem">
+European Social Survey European Research Infrastructure (ESS ERIC). (2023). <em>ESS8 - integrated file</em> (Version 2.3) [Datensatz]. <span>Sikt - Norwegian Agency for Shared Services in Education and Research</span>. <a href="https://doi.org/10.21338/ess8e02_3">https://doi.org/10.21338/ess8e02_3</a>
+</div>
+<div id="ref-ggeffects2018" class="csl-entry" role="listitem">
+Lüdecke, D. (2018). ggeffects: Tidy data frames of marginal effects from regression models. <em>Journal of Open Source Software</em>, <em>3</em>(26), 772. <a href="https://doi.org/10.21105/joss.00772">https://doi.org/10.21105/joss.00772</a>
+</div>
+<div id="ref-R-ggeffects" class="csl-entry" role="listitem">
+Lüdecke, D. (2025). <em>ggeffects: Create tidy data frames of marginal effects for ggplot from model outputs</em> (Version 2.3.2). <a href="https://doi.org/10.32614/CRAN.package.ggeffects">https://doi.org/10.32614/CRAN.package.ggeffects</a>
+</div>
+<div id="ref-R-here" class="csl-entry" role="listitem">
+Müller, K. (2025). <em>here: A simpler way to find your files</em> (Version 1.0.2). <a href="https://doi.org/10.32614/CRAN.package.here">https://doi.org/10.32614/CRAN.package.here</a>
+</div>
+<div id="ref-R-base" class="csl-entry" role="listitem">
+R Core Team. (2026). <em>R: A language and environment for statistical computing</em>. R Foundation for Statistical Computing. <a href="https://doi.org/10.32614/R.manuals">https://doi.org/10.32614/R.manuals</a>
+</div>
+<div id="ref-wickham2016" class="csl-entry" role="listitem">
+Wickham, H. (2016). <em>ggplot2: Elegant graphics for data analysis</em> (2. Aufl.). Springer. <a href="https://doi.org/10.1007/978-3-319-24277-4">https://doi.org/10.1007/978-3-319-24277-4</a>
+</div>
+<div id="ref-R-ggplot2" class="csl-entry" role="listitem">
+<span class="nocase">Wickham, H., Chang, W., Henry, L., Pedersen, T. L., Takahashi, K., Wilke, C., Woo, K., Yutani, H., Dunnington, D., &amp; van den Brand, T.</span> (2026). <em>ggplot2: Create elegant data visualisations using the grammar of graphics</em> (Version 4.0.3). <a href="https://doi.org/10.32614/CRAN.package.ggplot2">https://doi.org/10.32614/CRAN.package.ggplot2</a>
+</div>
+<div id="ref-R-dplyr" class="csl-entry" role="listitem">
+Wickham, H., François, R., Henry, L., Müller, K., &amp; Vaughan, D. (2026). <em>dplyr: A grammar of data manipulation</em> (Version 1.2.1). <a href="https://doi.org/10.32614/CRAN.package.dplyr">https://doi.org/10.32614/CRAN.package.dplyr</a>
+</div>
+<div id="ref-R-haven" class="csl-entry" role="listitem">
+Wickham, H., Miller, E., &amp; Smith, D. (2025). <em>haven: Import and export SPSS, Stata and SAS files</em> (Version 2.5.5). <a href="https://doi.org/10.32614/CRAN.package.haven">https://doi.org/10.32614/CRAN.package.haven</a>
+</div>
+</div>
+
+
+<!-- -->
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Kopiert");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Kopiert");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/sn-code-inside\.github\.io\/bivariate-regression\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Quellcode</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Intergenerationale intrafamiliäre Bildungshomogenität"</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "Marco Giesselmann"</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a><span class="an">lang:</span><span class="co"> de</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a><span class="co">    toc-depth: 3</span></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a><span class="co">    code-tools: true</span></span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a><span class="co">    code-copy: true</span></span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a><span class="co">    theme: cosmo</span></span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a><span class="co">    number-sections: true</span></span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a><span class="co">    fig-width: 8</span></span>
+<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a><span class="co">    fig-height: 5</span></span>
+<span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a><span class="co">    include-in-header:</span></span>
+<span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a><span class="co">      text: |</span></span>
+<span id="cb37-17"><a href="#cb37-17" aria-hidden="true" tabindex="-1"></a><span class="co">        &lt;style&gt;</span></span>
+<span id="cb37-18"><a href="#cb37-18" aria-hidden="true" tabindex="-1"></a><span class="co">        pre code { font-size: 0.85em; }</span></span>
+<span id="cb37-19"><a href="#cb37-19" aria-hidden="true" tabindex="-1"></a><span class="co">        &lt;/style&gt;</span></span>
+<span id="cb37-20"><a href="#cb37-20" aria-hidden="true" tabindex="-1"></a><span class="an">execute:</span></span>
+<span id="cb37-21"><a href="#cb37-21" aria-hidden="true" tabindex="-1"></a><span class="co">  warning: false</span></span>
+<span id="cb37-22"><a href="#cb37-22" aria-hidden="true" tabindex="-1"></a><span class="co">  message: false</span></span>
+<span id="cb37-23"><a href="#cb37-23" aria-hidden="true" tabindex="-1"></a><span class="an">nocite:</span><span class="co"> |</span></span>
+<span id="cb37-24"><a href="#cb37-24" aria-hidden="true" tabindex="-1"></a><span class="co">    @R-haven, @R-dplyr, @R-ggplot2, @wickham2016, @R-here, @ggeffects2018, @R-ggeffects, @R-base, @ess8</span></span>
+<span id="cb37-25"><a href="#cb37-25" aria-hidden="true" tabindex="-1"></a><span class="an">editor:</span><span class="co"> source</span></span>
+<span id="cb37-26"><a href="#cb37-26" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb37-27"><a href="#cb37-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-28"><a href="#cb37-28" aria-hidden="true" tabindex="-1"></a><span class="in">```{r setup}</span></span>
+<span id="cb37-29"><a href="#cb37-29" aria-hidden="true" tabindex="-1"></a><span class="co">#| include: false</span></span>
+<span id="cb37-30"><a href="#cb37-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-31"><a href="#cb37-31" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span>opts_chunk<span class="sc">$</span><span class="fu">set</span>(<span class="at">echo =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb37-32"><a href="#cb37-32" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-33"><a href="#cb37-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-34"><a href="#cb37-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-35"><a href="#cb37-35" aria-hidden="true" tabindex="-1"></a>**Hier werden regressionsbasierte Analysen zum Zusammenhang zwischen der väterlichen Bildung und der Bildung des Kindes bzw. der Befragungsperson in der Schweiz dokumentiert. Die Operationalisierung der sozialen Herkunft über ein väterliches Attribut ergibt sich aus der Statuslogik in Kontexten mit vorherrschendem männlichem Ernährermodell, in dem der Bildungs- und Erwerbsstatus des Mannes prägend für den sozioökonomischen Status der Familie ist. Die Analysen beruhen auf Daten des European Social Survey (ESS) und haben didaktischen Charakter; sie demonstrieren die Anwendung grundlegender bivariater Regressionstechniken mit Fokus auf das Maß der Erklärungskraft in einem für die sozialwissenschaftliche Praxis typischen Datenszenario (viele Beobachtungen mit Messungen auf diskretem Niveau). Die hier dokumentierten Analysen zeichnen im Wesentlichen die Ergebnisse nach, die im Rahmen des Bandes „Bivariate Regression und Korrelation“ der Reihe „Quantitative Sozialforschung“ (Springer VS) didaktisch motiviert werden.**</span>
+<span id="cb37-36"><a href="#cb37-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-37"><a href="#cb37-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-38"><a href="#cb37-38" aria-hidden="true" tabindex="-1"></a><span class="fu">## Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages</span></span>
+<span id="cb37-39"><a href="#cb37-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-42"><a href="#cb37-42" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-43"><a href="#cb37-43" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: packages</span></span>
+<span id="cb37-44"><a href="#cb37-44" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: hide</span></span>
+<span id="cb37-45"><a href="#cb37-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-46"><a href="#cb37-46" aria-hidden="true" tabindex="-1"></a><span class="co"># Noch nicht installierte Packages ermitteln und installieren</span></span>
+<span id="cb37-47"><a href="#cb37-47" aria-hidden="true" tabindex="-1"></a>  <span class="co"># %in% prüft für jedes Element, ob es in der zweiten Liste vorkommt;</span></span>
+<span id="cb37-48"><a href="#cb37-48" aria-hidden="true" tabindex="-1"></a>  <span class="co"># ! kehrt das Ergebnis um (zu: nicht vorkommt)</span></span>
+<span id="cb37-49"><a href="#cb37-49" aria-hidden="true" tabindex="-1"></a>  packages     <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"haven"</span>, <span class="st">"dplyr"</span>, <span class="st">"ggplot2"</span>, <span class="st">"here"</span>, <span class="st">"ggeffects"</span>)</span>
+<span id="cb37-50"><a href="#cb37-50" aria-hidden="true" tabindex="-1"></a>  packages_neu <span class="ot">&lt;-</span> packages[<span class="sc">!</span>packages <span class="sc">%in%</span> <span class="fu">installed.packages</span>()[, <span class="st">"Package"</span>]]</span>
+<span id="cb37-51"><a href="#cb37-51" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(packages_neu) <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="fu">install.packages</span>(packages_neu)</span>
+<span id="cb37-52"><a href="#cb37-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-53"><a href="#cb37-53" aria-hidden="true" tabindex="-1"></a><span class="co"># Packages aktivieren</span></span>
+<span id="cb37-54"><a href="#cb37-54" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(haven)     <span class="co"># Datenintegration         (Wickham et al., 2025)</span></span>
+<span id="cb37-55"><a href="#cb37-55" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(dplyr)     <span class="co"># Datenmanagement          (Wickham, François et al., 2026)</span></span>
+<span id="cb37-56"><a href="#cb37-56" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(ggplot2)   <span class="co"># Visualisierungen         (Wickham, 2016)</span></span>
+<span id="cb37-57"><a href="#cb37-57" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(here)      <span class="co"># Dateipfade               (Müller, 2025)</span></span>
+<span id="cb37-58"><a href="#cb37-58" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(ggeffects) <span class="co"># Vorhersagen aus Modellen (Lüdecke, 2018)</span></span>
+<span id="cb37-59"><a href="#cb37-59" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-60"><a href="#cb37-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-61"><a href="#cb37-61" aria-hidden="true" tabindex="-1"></a>Die Daten liegen im Unterordner <span class="in">`Daten`</span> des Projektordners. Den Pfad dorthin setzen wir mit <span class="in">`here()`</span> aus dem gleichnamigen Package zusammen: <span class="in">`here("Daten", "ESS8e02_3.dta")`</span> erzeugt auf jedem Betriebssystem den korrekten Pfad, ein <span class="in">`setwd()`</span> mit einem absoluten Pfad wird damit überflüssig. Ausgangspunkt ist dabei immer der Projektordner, also der Ordner, in dem die <span class="in">`.Rproj`</span>-Datei liegt.</span>
+<span id="cb37-62"><a href="#cb37-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-65"><a href="#cb37-65" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-66"><a href="#cb37-66" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: daten_einlesen</span></span>
+<span id="cb37-67"><a href="#cb37-67" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: hide</span></span>
+<span id="cb37-68"><a href="#cb37-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-69"><a href="#cb37-69" aria-hidden="true" tabindex="-1"></a><span class="co"># Daten einlesen</span></span>
+<span id="cb37-70"><a href="#cb37-70" aria-hidden="true" tabindex="-1"></a>  ess8 <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="fu">here</span>(<span class="st">"Daten"</span>, <span class="st">"ESS8e02_3.dta"</span>))</span>
+<span id="cb37-71"><a href="#cb37-71" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-72"><a href="#cb37-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-73"><a href="#cb37-73" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
+<span id="cb37-74"><a href="#cb37-74" aria-hidden="true" tabindex="-1"></a>Achtung: Die hier vorgestellte Routine ist auf einen Ausgangsdatensatz im Stata-Format ausgerichtet. Wenn Sie die Befehle direkt übertragen wollen, müssen Sie sicherstellen, dass Sie die entsprechende Version heruntergeladen und lokal (im Daten-Ordner) gespeichert haben.</span>
+<span id="cb37-75"><a href="#cb37-75" aria-hidden="true" tabindex="-1"></a>Der Datensatz kann kostenlos auf <span class="co">[</span><span class="ot">ess.sikt.no</span><span class="co">](https://ess.sikt.no/)</span> im Stata-Format bezogen werden.</span>
+<span id="cb37-76"><a href="#cb37-76" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb37-77"><a href="#cb37-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-78"><a href="#cb37-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-79"><a href="#cb37-79" aria-hidden="true" tabindex="-1"></a><span class="fu">## Datenaufbereitung</span></span>
+<span id="cb37-80"><a href="#cb37-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-81"><a href="#cb37-81" aria-hidden="true" tabindex="-1"></a>Die beiden Variablen werden vor dem Hintergrund der Fragestellung analysiert, wie stark die Prägekraft der sozialen Bildungsherkunft auf die eigene Bildung ist. Wir steigen mit dem Datenmanagement, der Variablensuche und der Dateninspektion ein – typische Arbeitsschritte vor dem Einstieg in jede bi- oder multivariate Analyse.</span>
+<span id="cb37-82"><a href="#cb37-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-83"><a href="#cb37-83" aria-hidden="true" tabindex="-1"></a><span class="fu">### Auswahl der Merkmalsträger</span></span>
+<span id="cb37-84"><a href="#cb37-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-85"><a href="#cb37-85" aria-hidden="true" tabindex="-1"></a>Wir beschränken die empirische Untersuchung auf die Schweiz und erstellen daher einen neuen Teildatensatz <span class="in">`ess8_ch`</span>. Mit <span class="in">`filter()`</span> aus dem Package <span class="in">`dplyr`</span> behalten wir nur diejenigen Zeilen (also Merkmalsträger), für die <span class="in">`cntry == "CH"`</span> gilt, wobei <span class="in">`==`</span> der Vergleichsoperator ist.</span>
+<span id="cb37-86"><a href="#cb37-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-89"><a href="#cb37-89" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-90"><a href="#cb37-90" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: teilstichprobe</span></span>
+<span id="cb37-91"><a href="#cb37-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-92"><a href="#cb37-92" aria-hidden="true" tabindex="-1"></a><span class="co"># Schweizer Teilstichprobe</span></span>
+<span id="cb37-93"><a href="#cb37-93" aria-hidden="true" tabindex="-1"></a>  ess8_ch <span class="ot">&lt;-</span> <span class="fu">filter</span>(ess8, cntry <span class="sc">==</span> <span class="st">"CH"</span>)</span>
+<span id="cb37-94"><a href="#cb37-94" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dim</span>(ess8_ch)</span>
+<span id="cb37-95"><a href="#cb37-95" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-96"><a href="#cb37-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-97"><a href="#cb37-97" aria-hidden="true" tabindex="-1"></a><span class="in">`dim()`</span> gibt die Dimensionen des Datensatzes an: Zeilen (Merkmalsträger) und Spalten (Variablen). Der neu gebildete Teildatensatz enthält nach wie vor die gleichen 535 Variablen des Originaldatensatzes, die Anzahl der Beobachtungen ist aber von 44'387 auf 1525 reduziert, da wir nur noch in der Schweiz lebende Personen einbinden.</span>
+<span id="cb37-98"><a href="#cb37-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-99"><a href="#cb37-99" aria-hidden="true" tabindex="-1"></a><span class="fu">### Auswahl und Rekodierung der Merkmale</span></span>
+<span id="cb37-100"><a href="#cb37-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-101"><a href="#cb37-101" aria-hidden="true" tabindex="-1"></a>Wir verwenden die Variable <span class="in">`eduyrs`</span> für die metrische Messung der Bildung der Befragungsperson und die klassifizierte Variable <span class="in">`edlvfdch`</span> als Indikator für die Bildungsherkunft. Mit <span class="in">`select()`</span> behalten wir, in erster Linie aus Gründen der Übersichtlichkeit, nur diese beiden Variablen (plus die ID <span class="in">`idno`</span> als Referenz).</span>
+<span id="cb37-102"><a href="#cb37-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-105"><a href="#cb37-105" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-106"><a href="#cb37-106" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: variablenauswahl</span></span>
+<span id="cb37-107"><a href="#cb37-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-108"><a href="#cb37-108" aria-hidden="true" tabindex="-1"></a><span class="co"># Variablen auswählen</span></span>
+<span id="cb37-109"><a href="#cb37-109" aria-hidden="true" tabindex="-1"></a>  ess8_ch <span class="ot">&lt;-</span> <span class="fu">select</span>(ess8_ch, idno, eduyrs, edlvfdch)</span>
+<span id="cb37-110"><a href="#cb37-110" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-111"><a href="#cb37-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-112"><a href="#cb37-112" aria-hidden="true" tabindex="-1"></a>Der Teildatensatz enthält weiterhin 1525 Personen aus der Schweiz, die Anzahl der Merkmale ist jedoch von 535 auf 3 reduziert.</span>
+<span id="cb37-113"><a href="#cb37-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-114"><a href="#cb37-114" aria-hidden="true" tabindex="-1"></a>Da es im ESS keine metrische Abfrage des elterlichen Bildungshintergrunds gibt, rekodieren wir die klassifizierte Bildungsvariable in ein analoges metrisches Raster. Wir orientieren uns dabei an einer aus den Daten abgeleiteten Korrespondenztabelle von Bildungsjahren und Bildungsklassifikation. Mit <span class="in">`mutate()`</span> legen wir eine neue Variable an. <span class="in">`case_when()`</span> ordnet dabei jeder Bedingung (links von <span class="in">`~`</span>) einen neuen Wert zu (rechts von <span class="in">`~`</span>); alle Fälle, auf die keine Bedingung zutrifft, erhalten den Wert hinter <span class="in">`.default`</span>.</span>
+<span id="cb37-115"><a href="#cb37-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-116"><a href="#cb37-116" aria-hidden="true" tabindex="-1"></a>Zuvor lassen wir uns die Kategorien der Bildungsvariable des Vaters anzeigen. Durch das Zeichen <span class="in">`$`</span> greift R auf eine bestimmte Variable (Spalte) innerhalb eines Datensatzes zu: <span class="in">`ess8_ch$edlvfdch`</span> bedeutet „die Variable <span class="in">`edlvfdch`</span> des Datensatzes <span class="in">`ess8_ch`</span>“. Das zweite <span class="in">`$`</span> wählt aus den Attributen der Variable nur die Wertelabels aus.</span>
+<span id="cb37-117"><a href="#cb37-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-120"><a href="#cb37-120" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-121"><a href="#cb37-121" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: rekodierung</span></span>
+<span id="cb37-122"><a href="#cb37-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-123"><a href="#cb37-123" aria-hidden="true" tabindex="-1"></a><span class="co"># Kategorien der Bildungsvariable des Vaters anzeigen</span></span>
+<span id="cb37-124"><a href="#cb37-124" aria-hidden="true" tabindex="-1"></a>  <span class="fu">attributes</span>(ess8_ch<span class="sc">$</span>edlvfdch)<span class="sc">$</span>labels</span>
+<span id="cb37-125"><a href="#cb37-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-126"><a href="#cb37-126" aria-hidden="true" tabindex="-1"></a><span class="co"># Metrisierung der Bildungskategorien des Vaters in Bildungsjahre</span></span>
+<span id="cb37-127"><a href="#cb37-127" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Links steht die Kategorie, rechts die zugeordneten Bildungsjahre;</span></span>
+<span id="cb37-128"><a href="#cb37-128" aria-hidden="true" tabindex="-1"></a>  <span class="co"># alle übrigen (auch fehlende) Werte werden zu NA</span></span>
+<span id="cb37-129"><a href="#cb37-129" aria-hidden="true" tabindex="-1"></a>  ess8_ch <span class="ot">&lt;-</span> <span class="fu">mutate</span>(ess8_ch,</span>
+<span id="cb37-130"><a href="#cb37-130" aria-hidden="true" tabindex="-1"></a>    <span class="at">f_eduyrs =</span> <span class="fu">case_when</span>(</span>
+<span id="cb37-131"><a href="#cb37-131" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">1</span>  <span class="sc">~</span> <span class="dv">8</span>,   edlvfdch <span class="sc">==</span> <span class="dv">2</span>  <span class="sc">~</span> <span class="dv">6</span>,   edlvfdch <span class="sc">==</span> <span class="dv">3</span>  <span class="sc">~</span> <span class="dv">9</span>,</span>
+<span id="cb37-132"><a href="#cb37-132" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">4</span>  <span class="sc">~</span> <span class="dv">10</span>,  edlvfdch <span class="sc">==</span> <span class="dv">5</span>  <span class="sc">~</span> <span class="dv">12</span>,  edlvfdch <span class="sc">==</span> <span class="dv">6</span>  <span class="sc">~</span> <span class="dv">12</span>,</span>
+<span id="cb37-133"><a href="#cb37-133" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">7</span>  <span class="sc">~</span> <span class="dv">9</span>,   edlvfdch <span class="sc">==</span> <span class="dv">8</span>  <span class="sc">~</span> <span class="dv">15</span>,  edlvfdch <span class="sc">==</span> <span class="dv">9</span>  <span class="sc">~</span> <span class="dv">12</span>,</span>
+<span id="cb37-134"><a href="#cb37-134" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">10</span> <span class="sc">~</span> <span class="dv">9</span>,   edlvfdch <span class="sc">==</span> <span class="dv">11</span> <span class="sc">~</span> <span class="dv">9</span>,   edlvfdch <span class="sc">==</span> <span class="dv">12</span> <span class="sc">~</span> <span class="dv">10</span>,</span>
+<span id="cb37-135"><a href="#cb37-135" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">13</span> <span class="sc">~</span> <span class="dv">10</span>,  edlvfdch <span class="sc">==</span> <span class="dv">14</span> <span class="sc">~</span> <span class="dv">9</span>,   edlvfdch <span class="sc">==</span> <span class="dv">15</span> <span class="sc">~</span> <span class="dv">13</span>,</span>
+<span id="cb37-136"><a href="#cb37-136" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">16</span> <span class="sc">~</span> <span class="dv">11</span>,  edlvfdch <span class="sc">==</span> <span class="dv">17</span> <span class="sc">~</span> <span class="dv">17</span>,  edlvfdch <span class="sc">==</span> <span class="dv">18</span> <span class="sc">~</span> <span class="dv">18</span>,</span>
+<span id="cb37-137"><a href="#cb37-137" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">19</span> <span class="sc">~</span> <span class="dv">16</span>,  edlvfdch <span class="sc">==</span> <span class="dv">20</span> <span class="sc">~</span> <span class="dv">16</span>,  edlvfdch <span class="sc">==</span> <span class="dv">21</span> <span class="sc">~</span> <span class="dv">18</span>,</span>
+<span id="cb37-138"><a href="#cb37-138" aria-hidden="true" tabindex="-1"></a>      edlvfdch <span class="sc">==</span> <span class="dv">22</span> <span class="sc">~</span> <span class="dv">19</span>,  edlvfdch <span class="sc">==</span> <span class="dv">23</span> <span class="sc">~</span> <span class="dv">20</span>,</span>
+<span id="cb37-139"><a href="#cb37-139" aria-hidden="true" tabindex="-1"></a>      <span class="at">.default =</span> <span class="cn">NA</span></span>
+<span id="cb37-140"><a href="#cb37-140" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb37-141"><a href="#cb37-141" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb37-142"><a href="#cb37-142" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-143"><a href="#cb37-143" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-144"><a href="#cb37-144" aria-hidden="true" tabindex="-1"></a><span class="fu">### Inspektion der Daten</span></span>
+<span id="cb37-145"><a href="#cb37-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-146"><a href="#cb37-146" aria-hidden="true" tabindex="-1"></a>Im nächsten vorbereitenden Schritt inspizieren wir die ausgewählten Variablen. Besonderes Augenmerk liegt auf der Ermittlung der Skalierung, der Bedeutung der einzelnen Ausprägungen, univariaten Kennwerten sowie der Anzahl und Kodierung der fehlenden Werte. Wir können dazu entweder im Codebook nachschauen oder uns über den <span class="in">`attributes()`</span>-Befehl einen raschen Überblick verschaffen.</span>
+<span id="cb37-147"><a href="#cb37-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-150"><a href="#cb37-150" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-151"><a href="#cb37-151" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: inspektion</span></span>
+<span id="cb37-152"><a href="#cb37-152" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: &gt;</span></span>
+<span id="cb37-153"><a href="#cb37-153" aria-hidden="true" tabindex="-1"></a><span class="co">#|   Zwei einfache Base-R-Histogramme zur Verteilungsinspektion der eigenen und der</span></span>
+<span id="cb37-154"><a href="#cb37-154" aria-hidden="true" tabindex="-1"></a><span class="co">#|   väterlichen Bildungsjahre.</span></span>
+<span id="cb37-155"><a href="#cb37-155" aria-hidden="true" tabindex="-1"></a><span class="co">#|   x: eigene bzw. väterliche Bildungsjahre, y: Häufigkeit</span></span>
+<span id="cb37-156"><a href="#cb37-156" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-157"><a href="#cb37-157" aria-hidden="true" tabindex="-1"></a><span class="co"># Bildungsjahre der Befragungsperson</span></span>
+<span id="cb37-158"><a href="#cb37-158" aria-hidden="true" tabindex="-1"></a>  <span class="fu">attributes</span>(ess8_ch<span class="sc">$</span>eduyrs)</span>
+<span id="cb37-159"><a href="#cb37-159" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(ess8_ch<span class="sc">$</span>eduyrs)</span>
+<span id="cb37-160"><a href="#cb37-160" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist</span>(ess8_ch<span class="sc">$</span>eduyrs)  <span class="co"># schnelles Histogramm mit Base R, genügt zur Inspektion</span></span>
+<span id="cb37-161"><a href="#cb37-161" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sd</span>(ess8_ch<span class="sc">$</span>eduyrs, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb37-162"><a href="#cb37-162" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-163"><a href="#cb37-163" aria-hidden="true" tabindex="-1"></a><span class="co"># Bildungsjahre des Vaters (rekodiert)</span></span>
+<span id="cb37-164"><a href="#cb37-164" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(ess8_ch<span class="sc">$</span>f_eduyrs)</span>
+<span id="cb37-165"><a href="#cb37-165" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist</span>(ess8_ch<span class="sc">$</span>f_eduyrs)</span>
+<span id="cb37-166"><a href="#cb37-166" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sd</span>(ess8_ch<span class="sc">$</span>f_eduyrs, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb37-167"><a href="#cb37-167" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-168"><a href="#cb37-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-169"><a href="#cb37-169" aria-hidden="true" tabindex="-1"></a>Mit dem <span class="in">`summary()`</span>-Befehl (und einem Abgleich mit dem Codebook bzw. dem <span class="in">`attributes()`</span>-Befehl) können wir kontrollieren, ob die Variablen korrekt kodiert sind. Die Bildungsvariable <span class="in">`eduyrs`</span> wird anhand der abgeschlossenen Bildungsjahre bemessen, mit einem Minimum von 0 und einem Maximum von 26 Bildungsjahren. In unserem Datensatz schließen die Befragten im Durchschnitt ca. 11 Bildungsjahre ab. Infolge der alternativen, indirekten Operationalisierung weisen die Bildungsjahre des Vaters eine leicht abgewandelte Verteilungsform auf, die arithmetischen Mittel entsprechen sich gleichwohl näherungsweise.</span>
+<span id="cb37-170"><a href="#cb37-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-171"><a href="#cb37-171" aria-hidden="true" tabindex="-1"></a>Die Standardabweichung berechnet <span class="in">`summary()`</span> nicht, daher berechnen wir sie separat mit <span class="in">`sd()`</span>. Das Argument <span class="in">`na.rm = TRUE`</span> weist R an, fehlende Werte vor der Berechnung zu entfernen, da <span class="in">`sd()`</span> ansonsten bei Vorhandensein von <span class="in">`NA`</span>s selbst <span class="in">`NA`</span> zurückgeben würde.</span>
+<span id="cb37-172"><a href="#cb37-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-173"><a href="#cb37-173" aria-hidden="true" tabindex="-1"></a>Aus der <span class="in">`summary()`</span>-Ausgabe lesen wir zudem die Anzahl fehlender Werte ab: 3 Personen haben keine gültige Angabe zu den eigenen Bildungsjahren, 105 keine zur Bildung des Vaters. Da eine Person bei beiden Variablen keinen gültigen Wert hat, fallen insgesamt 107 Personen aus den bivariaten Analysen heraus (N = 1418).</span>
+<span id="cb37-174"><a href="#cb37-174" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-175"><a href="#cb37-175" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-176"><a href="#cb37-176" aria-hidden="true" tabindex="-1"></a><span class="fu">## Visuelle Inspektion des Zusammenhangs im Streudiagramm</span></span>
+<span id="cb37-177"><a href="#cb37-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-178"><a href="#cb37-178" aria-hidden="true" tabindex="-1"></a>Grafiken erstellen wir mit dem Package <span class="in">`ggplot2`</span>: Wir definieren zunächst die Datenbasis und das *Aesthetic Mapping* (Zuordnung der Variablen zu den Achsen) und fügen dann schrittweise *Geometrien* (Punkte, Linien) sowie weitere Ebenen (Skalen, Beschriftungen usw.) mit <span class="in">`+`</span> hinzu. Da beide Variablen nur ganzzahlige Werte annehmen, lägen viele Punkte exakt übereinander. <span class="in">`geom_jitter()`</span> fügt deshalb jedem Punkt eine kleine zufällige Abweichung hinzu, sodass sich überlappende Punkte trennen; der Parameter <span class="in">`alpha`</span> bestimmt die Transparenz der Punkte, wodurch Bereiche mit vielen Datenpunkten als dunklere Wolken und seltene Wertekombinationen als einzelne blasse Punkte sichtbar werden. Mit <span class="in">`geom_smooth(method = "lm")`</span> binden wir zusätzlich die Regressionsgerade ein.</span>
+<span id="cb37-179"><a href="#cb37-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-182"><a href="#cb37-182" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-183"><a href="#cb37-183" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: streudiagramm</span></span>
+<span id="cb37-184"><a href="#cb37-184" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: &gt;</span></span>
+<span id="cb37-185"><a href="#cb37-185" aria-hidden="true" tabindex="-1"></a><span class="co">#|   Streudiagramm mit Jitter: eigene Bildungsjahre nach den Bildungsjahren des Vaters,</span></span>
+<span id="cb37-186"><a href="#cb37-186" aria-hidden="true" tabindex="-1"></a><span class="co">#|   mit deutlich positivem Zusammenhang.</span></span>
+<span id="cb37-187"><a href="#cb37-187" aria-hidden="true" tabindex="-1"></a><span class="co">#|   x: Bildungsjahre des Vaters (UV), y: eigene Bildungsjahre (AV)</span></span>
+<span id="cb37-188"><a href="#cb37-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-189"><a href="#cb37-189" aria-hidden="true" tabindex="-1"></a><span class="co"># Streudiagramm mit Jitter und Regressionsgerade</span></span>
+<span id="cb37-190"><a href="#cb37-190" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(ess8_ch, <span class="fu">aes</span>(<span class="at">x =</span> f_eduyrs, <span class="at">y =</span> eduyrs)) <span class="sc">+</span>           <span class="co"># Daten und Achsenzuordnung</span></span>
+<span id="cb37-191"><a href="#cb37-191" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_jitter</span>(<span class="at">alpha =</span> <span class="fl">0.2</span>, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span>                     <span class="co"># Jitter und Transparenz</span></span>
+<span id="cb37-192"><a href="#cb37-192" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span>  <span class="co"># Regressionsgerade</span></span>
+<span id="cb37-193"><a href="#cb37-193" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">26</span>, <span class="dv">2</span>)) <span class="sc">+</span>             <span class="co"># x-Achse: alle 2 Jahre</span></span>
+<span id="cb37-194"><a href="#cb37-194" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">26</span>, <span class="dv">2</span>)) <span class="sc">+</span>             <span class="co"># y-Achse: alle 2 Jahre</span></span>
+<span id="cb37-195"><a href="#cb37-195" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_bw</span>() <span class="sc">+</span>                                             <span class="co"># Design: u. a. mit Gitter</span></span>
+<span id="cb37-196"><a href="#cb37-196" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb37-197"><a href="#cb37-197" aria-hidden="true" tabindex="-1"></a>      <span class="at">title    =</span> <span class="st">"Bildungshomogenität in der Familie"</span>,</span>
+<span id="cb37-198"><a href="#cb37-198" aria-hidden="true" tabindex="-1"></a>      <span class="at">subtitle =</span> <span class="fu">paste</span>(<span class="st">"Streudiagramm zum Zusammenhang zwischen väterlicher"</span>,</span>
+<span id="cb37-199"><a href="#cb37-199" aria-hidden="true" tabindex="-1"></a>                       <span class="st">"und eigener Bildung"</span>),</span>
+<span id="cb37-200"><a href="#cb37-200" aria-hidden="true" tabindex="-1"></a>      <span class="at">x        =</span> <span class="st">"Bildungsjahre des Vaters"</span>,</span>
+<span id="cb37-201"><a href="#cb37-201" aria-hidden="true" tabindex="-1"></a>      <span class="at">y        =</span> <span class="st">"Bildungsjahre"</span>,</span>
+<span id="cb37-202"><a href="#cb37-202" aria-hidden="true" tabindex="-1"></a>      <span class="at">caption  =</span> <span class="st">"Daten: ESS8 (2016), Teilstichprobe CH, N = 1418."</span></span>
+<span id="cb37-203"><a href="#cb37-203" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb37-204"><a href="#cb37-204" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(</span>
+<span id="cb37-205"><a href="#cb37-205" aria-hidden="true" tabindex="-1"></a>      <span class="at">plot.title    =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">20</span>),</span>
+<span id="cb37-206"><a href="#cb37-206" aria-hidden="true" tabindex="-1"></a>      <span class="at">plot.subtitle =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"italic"</span>),</span>
+<span id="cb37-207"><a href="#cb37-207" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.title.x  =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">18</span>),</span>
+<span id="cb37-208"><a href="#cb37-208" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.title.y  =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">18</span>),</span>
+<span id="cb37-209"><a href="#cb37-209" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.text.x   =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>),</span>
+<span id="cb37-210"><a href="#cb37-210" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.text.y   =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>)</span>
+<span id="cb37-211"><a href="#cb37-211" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb37-212"><a href="#cb37-212" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-213"><a href="#cb37-213" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafik exportieren</span></span>
+<span id="cb37-214"><a href="#cb37-214" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.3.png"</span>),</span>
+<span id="cb37-215"><a href="#cb37-215" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">18</span>, <span class="at">height =</span> <span class="dv">14</span>, <span class="at">dpi =</span> <span class="dv">500</span>, <span class="at">units =</span> <span class="st">"cm"</span>)</span>
+<span id="cb37-216"><a href="#cb37-216" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.3.eps"</span>),</span>
+<span id="cb37-217"><a href="#cb37-217" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">18</span>, <span class="at">height =</span> <span class="dv">14</span>, <span class="at">units =</span> <span class="st">"cm"</span>,</span>
+<span id="cb37-218"><a href="#cb37-218" aria-hidden="true" tabindex="-1"></a>         <span class="at">device =</span> cairo_ps, <span class="at">fallback_resolution =</span> <span class="dv">600</span>)</span>
+<span id="cb37-219"><a href="#cb37-219" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.3.pdf"</span>),</span>
+<span id="cb37-220"><a href="#cb37-220" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">18</span>, <span class="at">height =</span> <span class="dv">14</span>, <span class="at">units =</span> <span class="st">"cm"</span>,</span>
+<span id="cb37-221"><a href="#cb37-221" aria-hidden="true" tabindex="-1"></a>         <span class="at">device =</span> cairo_pdf)</span>
+<span id="cb37-222"><a href="#cb37-222" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-223"><a href="#cb37-223" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-224"><a href="#cb37-224" aria-hidden="true" tabindex="-1"></a>Das Streudiagramm zeigt einen deutlich positiven Zusammenhang: Mit zunehmender Bildung des Vaters verschiebt sich auch die Verteilung der persönlichen Bildungsjahre nach oben.</span>
+<span id="cb37-225"><a href="#cb37-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-226"><a href="#cb37-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-227"><a href="#cb37-227" aria-hidden="true" tabindex="-1"></a><span class="fu">## Regressions- und Determinationskoeffizient</span></span>
+<span id="cb37-228"><a href="#cb37-228" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-229"><a href="#cb37-229" aria-hidden="true" tabindex="-1"></a>Das Modell schätzen wir mit <span class="in">`lm()`</span> („linear model“). Die Modellformel <span class="in">`eduyrs ~ f_eduyrs`</span> liest sich als „eduyrs in Abhängigkeit von f_eduyrs“: Links der Tilde <span class="in">`~`</span> steht die abhängige Variable (AV) und rechts davon die unabhängige(n) Variable(n) (UV).</span>
+<span id="cb37-230"><a href="#cb37-230" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-233"><a href="#cb37-233" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-234"><a href="#cb37-234" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: regression_basis</span></span>
+<span id="cb37-235"><a href="#cb37-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-236"><a href="#cb37-236" aria-hidden="true" tabindex="-1"></a><span class="co"># Regressionsgerade schätzen: eigene Bildung ~ Bildung des Vaters</span></span>
+<span id="cb37-237"><a href="#cb37-237" aria-hidden="true" tabindex="-1"></a>  fit_bildung <span class="ot">&lt;-</span> <span class="fu">lm</span>(eduyrs <span class="sc">~</span> f_eduyrs, <span class="at">data =</span> ess8_ch)</span>
+<span id="cb37-238"><a href="#cb37-238" aria-hidden="true" tabindex="-1"></a>  fit_bildung</span>
+<span id="cb37-239"><a href="#cb37-239" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-240"><a href="#cb37-240" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-241"><a href="#cb37-241" aria-hidden="true" tabindex="-1"></a>Der Basisoutput des <span class="in">`lm()`</span>-Befehls weist Konstante und Regressionskoeffizient aus: Die vorhergesagten Bildungsjahre werden mit jedem zusätzlichen Bildungsjahr des Vaters im Mittel um 0,33 Einheiten größer.</span>
+<span id="cb37-242"><a href="#cb37-242" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-245"><a href="#cb37-245" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-246"><a href="#cb37-246" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: regression_summary</span></span>
+<span id="cb37-247"><a href="#cb37-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-248"><a href="#cb37-248" aria-hidden="true" tabindex="-1"></a><span class="co"># Ausführlicher Regressionsoutput</span></span>
+<span id="cb37-249"><a href="#cb37-249" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(fit_bildung)</span>
+<span id="cb37-250"><a href="#cb37-250" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-251"><a href="#cb37-251" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-252"><a href="#cb37-252" aria-hidden="true" tabindex="-1"></a>Im Hintergrund legt der Befehl weitere Parameter der Regressionsanalyse an. Mit <span class="in">`summary()`</span> erhalten wir den ausführlichen Regressionsoutput, darunter Standardfehler, p-Werte und das R² (<span class="in">`Multiple R-squared`</span>); eine ausführliche Erläuterung aller Bestandteile findet sich im Praxisbeispiel zu Bildung und Migrationswertschätzung. Hier erkennen wir anhand des R², dass die Bildung des Vaters 9,8 % der Variation der eigenen Bildungsjahre erklären kann.</span>
+<span id="cb37-253"><a href="#cb37-253" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-254"><a href="#cb37-254" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-255"><a href="#cb37-255" aria-hidden="true" tabindex="-1"></a><span class="fu">## Vorhersagen und Vorhersageintervalle</span></span>
+<span id="cb37-256"><a href="#cb37-256" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-257"><a href="#cb37-257" aria-hidden="true" tabindex="-1"></a>Die vorhergesagte Anzahl persönlicher Bildungsjahre auf Basis der väterlichen Bildungsjahre lässt sich mit dem Befehl <span class="in">`ggpredict()`</span> aus dem Package <span class="in">`ggeffects`</span> ermitteln. Er berechnet die vorhergesagten Werte der AV für ausgewählte Werte der UV, die in eckigen Klammern angegeben werden. Mit <span class="in">`interval = "prediction"`</span> und <span class="in">`ci_level = 0.5`</span> ergänzt er zusätzlich die Grenzen der 50 %-Vorhersageintervalle:</span>
+<span id="cb37-258"><a href="#cb37-258" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-261"><a href="#cb37-261" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-262"><a href="#cb37-262" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: vorhersagen</span></span>
+<span id="cb37-263"><a href="#cb37-263" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-264"><a href="#cb37-264" aria-hidden="true" tabindex="-1"></a><span class="co"># Vorhersagen mit 50 %-Vorhersageintervall für ausgewählte Werte</span></span>
+<span id="cb37-265"><a href="#cb37-265" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggpredict</span>(fit_bildung,</span>
+<span id="cb37-266"><a href="#cb37-266" aria-hidden="true" tabindex="-1"></a>            <span class="at">terms    =</span> <span class="st">"f_eduyrs[8, 12, 16, 20]"</span>,</span>
+<span id="cb37-267"><a href="#cb37-267" aria-hidden="true" tabindex="-1"></a>            <span class="at">interval =</span> <span class="st">"prediction"</span>,</span>
+<span id="cb37-268"><a href="#cb37-268" aria-hidden="true" tabindex="-1"></a>            <span class="at">ci_level =</span> <span class="fl">0.5</span>)</span>
+<span id="cb37-269"><a href="#cb37-269" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-270"><a href="#cb37-270" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-271"><a href="#cb37-271" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-272"><a href="#cb37-272" aria-hidden="true" tabindex="-1"></a><span class="fu">## Vorhersageband</span></span>
+<span id="cb37-273"><a href="#cb37-273" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-274"><a href="#cb37-274" aria-hidden="true" tabindex="-1"></a>Das 50 %-Vorhersageband markiert den Bereich der Verteilung, der 50 % aller Werte enthält (in dem also ein weiterer Fall mit 50 % Sicherheit liegt). Seine Gestalt wird durch die Erklärungskraft des Regressionsfits und somit den Koeffizienten R² dominiert – sein oberer und unterer Grenzverlauf wirken daher linear. Tatsächlich fließt aber auch inferenzstatistische Information zur Parametersicherheit (welche in der Mitte der x-Variable größer und an den Rändern schwächer ist) mit in das Vorhersageband bzw. die Vorhersageintervalle ein. Daher sollten die (leider nicht automatisch in den <span class="in">`ggplot`</span> integrierbaren) Grenzen des Vorhersagebandes nicht als linear modelliert werden – auch wenn sie in der Regel als linear erscheinen. Die hier vorgeschlagene Einbindungsroutine orientiert sich an der Integrationslogik der Konfidenzbänder über <span class="in">`geom_smooth()`</span> (bzw. den unter dessen Haube ablaufenden Routinen).</span>
+<span id="cb37-275"><a href="#cb37-275" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-276"><a href="#cb37-276" aria-hidden="true" tabindex="-1"></a>Gleichzeitig Grundlage und wichtigste Ableitung des Vorhersagebandes ist das ***Vorhersageintervall***. Dieses gibt den Bereich um einen durch die Regression vorhergesagten y-Wert an, in dem sich die reale y-Ausprägung eines Falls mit bestimmter Sicherheit befindet.</span>
+<span id="cb37-277"><a href="#cb37-277" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-278"><a href="#cb37-278" aria-hidden="true" tabindex="-1"></a>Vorhersageintervalle können über die einfache Vorhersagefunktion von <span class="in">`ggpredict()`</span> abgerufen werden: Da die Grenzen eines Vorhersageintervalls nicht exakt linear verlaufen, ist es redlich, zunächst möglichst viele, möglichst nah beieinanderliegende Vorhersageintervalle zu ermitteln (deren Grenzpunkte dann im zweiten Schritt zum Vorhersageband verknüpft werden).</span>
+<span id="cb37-279"><a href="#cb37-279" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-282"><a href="#cb37-282" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-283"><a href="#cb37-283" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: vorhersageintervalle</span></span>
+<span id="cb37-284"><a href="#cb37-284" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-285"><a href="#cb37-285" aria-hidden="true" tabindex="-1"></a><span class="co"># Sicherheitsniveaus festlegen</span></span>
+<span id="cb37-286"><a href="#cb37-286" aria-hidden="true" tabindex="-1"></a>  niveau_vb <span class="ot">&lt;-</span> <span class="fl">0.50</span>    <span class="co"># Vorhersageband</span></span>
+<span id="cb37-287"><a href="#cb37-287" aria-hidden="true" tabindex="-1"></a>  niveau_kb <span class="ot">&lt;-</span> <span class="fl">0.9999</span>  <span class="co"># Konfidenzband der Regressionsgeraden</span></span>
+<span id="cb37-288"><a href="#cb37-288" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-289"><a href="#cb37-289" aria-hidden="true" tabindex="-1"></a><span class="co"># Vorhersagen samt Vorhersageintervall für viele, dicht liegende x-Werte</span></span>
+<span id="cb37-290"><a href="#cb37-290" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 6:20 by = 0.05 ergibt 281 x-Werte im Wertebereich der Bildung des Vaters</span></span>
+<span id="cb37-291"><a href="#cb37-291" aria-hidden="true" tabindex="-1"></a>  vorhersagen <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(fit_bildung,</span>
+<span id="cb37-292"><a href="#cb37-292" aria-hidden="true" tabindex="-1"></a>                           <span class="at">terms    =</span> <span class="st">"f_eduyrs [6:20 by = 0.05]"</span>,</span>
+<span id="cb37-293"><a href="#cb37-293" aria-hidden="true" tabindex="-1"></a>                           <span class="at">interval =</span> <span class="st">"prediction"</span>,</span>
+<span id="cb37-294"><a href="#cb37-294" aria-hidden="true" tabindex="-1"></a>                           <span class="at">ci_level =</span> niveau_vb)</span>
+<span id="cb37-295"><a href="#cb37-295" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-296"><a href="#cb37-296" aria-hidden="true" tabindex="-1"></a><span class="co"># Grenzen des Vorhersageintervalls bei x = 12 (für die Markierung in der Grafik)</span></span>
+<span id="cb37-297"><a href="#cb37-297" aria-hidden="true" tabindex="-1"></a>  <span class="co"># [Zeilen, Spalten]: Zeile mit x = 12 auswählen, alle Spalten behalten</span></span>
+<span id="cb37-298"><a href="#cb37-298" aria-hidden="true" tabindex="-1"></a>  vorhersage_x12 <span class="ot">&lt;-</span> vorhersagen[vorhersagen<span class="sc">$</span>x <span class="sc">==</span> <span class="dv">12</span>, ]</span>
+<span id="cb37-299"><a href="#cb37-299" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-300"><a href="#cb37-300" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-301"><a href="#cb37-301" aria-hidden="true" tabindex="-1"></a>Der hier erstellte Datensatz <span class="in">`vorhersagen`</span> enthält nun zu mehreren x-Werten entsprechende y-Vorhersagen sowie die unteren und oberen Grenzwerte der jeweiligen Vorhersageintervalle. Diese werden nun per <span class="in">`geom_ribbon()`</span> im <span class="in">`ggplot()`</span> miteinander verknüpft und in eine durch sie umschlossene Fläche – **das Vorhersageband** – verwandelt.</span>
+<span id="cb37-302"><a href="#cb37-302" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-305"><a href="#cb37-305" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-306"><a href="#cb37-306" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: vorhersageband</span></span>
+<span id="cb37-307"><a href="#cb37-307" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: &gt;</span></span>
+<span id="cb37-308"><a href="#cb37-308" aria-hidden="true" tabindex="-1"></a><span class="co">#|   Streudiagramm mit Regressionsgerade und Vorhersageband; eine eingezeichnete</span></span>
+<span id="cb37-309"><a href="#cb37-309" aria-hidden="true" tabindex="-1"></a><span class="co">#|   Strecke markiert die Breite des Bandes an einer ausgewählten Position der x-Achse.</span></span>
+<span id="cb37-310"><a href="#cb37-310" aria-hidden="true" tabindex="-1"></a><span class="co">#|   x: Bildungsjahre des Vaters (UV), y: eigene Bildungsjahre (AV)</span></span>
+<span id="cb37-311"><a href="#cb37-311" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-312"><a href="#cb37-312" aria-hidden="true" tabindex="-1"></a><span class="co"># Streudiagramm mit Vorhersageband (rot) und Konfidenzband (blau)</span></span>
+<span id="cb37-313"><a href="#cb37-313" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(ess8_ch, <span class="fu">aes</span>(<span class="at">x =</span> f_eduyrs, <span class="at">y =</span> eduyrs)) <span class="sc">+</span></span>
+<span id="cb37-314"><a href="#cb37-314" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_jitter</span>(<span class="at">alpha =</span> <span class="fl">0.04</span>, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb37-315"><a href="#cb37-315" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Konfidenzband der Regressionsgeraden</span></span>
+<span id="cb37-316"><a href="#cb37-316" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">TRUE</span>, <span class="at">level =</span> niveau_kb,</span>
+<span id="cb37-317"><a href="#cb37-317" aria-hidden="true" tabindex="-1"></a>                <span class="at">fill =</span> <span class="st">"blue"</span>, <span class="at">alpha =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb37-318"><a href="#cb37-318" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Vorhersageband: Grenzen der Vorhersageintervalle als gestrichelte Linien;</span></span>
+<span id="cb37-319"><a href="#cb37-319" aria-hidden="true" tabindex="-1"></a>    <span class="co"># inherit.aes = FALSE: Achsenzuordnung aus ggplot() nicht übernehmen,</span></span>
+<span id="cb37-320"><a href="#cb37-320" aria-hidden="true" tabindex="-1"></a>    <span class="co"># da die Daten hier aus dem Datensatz vorhersagen stammen</span></span>
+<span id="cb37-321"><a href="#cb37-321" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_ribbon</span>(<span class="at">data =</span> vorhersagen,</span>
+<span id="cb37-322"><a href="#cb37-322" aria-hidden="true" tabindex="-1"></a>                <span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high),</span>
+<span id="cb37-323"><a href="#cb37-323" aria-hidden="true" tabindex="-1"></a>                <span class="at">color =</span> <span class="st">"red"</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">fill =</span> <span class="cn">NA</span>, <span class="at">inherit.aes =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb37-324"><a href="#cb37-324" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Einzelnes Vorhersageintervall bei x = 12 als senkrechte Linie</span></span>
+<span id="cb37-325"><a href="#cb37-325" aria-hidden="true" tabindex="-1"></a>    <span class="fu">annotate</span>(<span class="st">"segment"</span>, <span class="at">x =</span> <span class="dv">12</span>, <span class="at">xend =</span> <span class="dv">12</span>,</span>
+<span id="cb37-326"><a href="#cb37-326" aria-hidden="true" tabindex="-1"></a>             <span class="at">y =</span> vorhersage_x12<span class="sc">$</span>conf.low, <span class="at">yend =</span> vorhersage_x12<span class="sc">$</span>conf.high,</span>
+<span id="cb37-327"><a href="#cb37-327" aria-hidden="true" tabindex="-1"></a>             <span class="at">color =</span> <span class="st">"red"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb37-328"><a href="#cb37-328" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">26</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb37-329"><a href="#cb37-329" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">26</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb37-330"><a href="#cb37-330" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb37-331"><a href="#cb37-331" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Untertitel aus den Niveaus zusammensetzen; format() wandelt die Zahlen</span></span>
+<span id="cb37-332"><a href="#cb37-332" aria-hidden="true" tabindex="-1"></a>    <span class="co"># in Text um, decimal.mark = "," setzt das Dezimalkomma</span></span>
+<span id="cb37-333"><a href="#cb37-333" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb37-334"><a href="#cb37-334" aria-hidden="true" tabindex="-1"></a>      <span class="at">title    =</span> <span class="st">"Bildungshomogenität in der Familie"</span>,</span>
+<span id="cb37-335"><a href="#cb37-335" aria-hidden="true" tabindex="-1"></a>      <span class="at">subtitle =</span> <span class="fu">paste0</span>(<span class="st">"Streudiagramm mit "</span>,</span>
+<span id="cb37-336"><a href="#cb37-336" aria-hidden="true" tabindex="-1"></a>                        <span class="fu">format</span>(niveau_vb <span class="sc">*</span> <span class="dv">100</span>), <span class="st">" %-Vorhersageband (rot) und "</span>,</span>
+<span id="cb37-337"><a href="#cb37-337" aria-hidden="true" tabindex="-1"></a>                        <span class="fu">format</span>(niveau_kb <span class="sc">*</span> <span class="dv">100</span>, <span class="at">decimal.mark =</span> <span class="st">","</span>),</span>
+<span id="cb37-338"><a href="#cb37-338" aria-hidden="true" tabindex="-1"></a>                        <span class="st">" %-Konfidenzband (blau)"</span>),</span>
+<span id="cb37-339"><a href="#cb37-339" aria-hidden="true" tabindex="-1"></a>      <span class="at">x        =</span> <span class="st">"Bildungsjahre des Vaters"</span>,</span>
+<span id="cb37-340"><a href="#cb37-340" aria-hidden="true" tabindex="-1"></a>      <span class="at">y        =</span> <span class="st">"Bildungsjahre"</span>,</span>
+<span id="cb37-341"><a href="#cb37-341" aria-hidden="true" tabindex="-1"></a>      <span class="at">caption  =</span> <span class="st">"Daten: ESS8 (2016), Teilstichprobe CH, N = 1418."</span></span>
+<span id="cb37-342"><a href="#cb37-342" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb37-343"><a href="#cb37-343" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(</span>
+<span id="cb37-344"><a href="#cb37-344" aria-hidden="true" tabindex="-1"></a>      <span class="at">plot.title    =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">20</span>),</span>
+<span id="cb37-345"><a href="#cb37-345" aria-hidden="true" tabindex="-1"></a>      <span class="at">plot.subtitle =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"italic"</span>, <span class="at">size =</span> <span class="dv">9</span>),</span>
+<span id="cb37-346"><a href="#cb37-346" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.title.x  =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">18</span>),</span>
+<span id="cb37-347"><a href="#cb37-347" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.title.y  =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">18</span>),</span>
+<span id="cb37-348"><a href="#cb37-348" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.text.x   =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>),</span>
+<span id="cb37-349"><a href="#cb37-349" aria-hidden="true" tabindex="-1"></a>      <span class="at">axis.text.y   =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>)</span>
+<span id="cb37-350"><a href="#cb37-350" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb37-351"><a href="#cb37-351" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-352"><a href="#cb37-352" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafik exportieren</span></span>
+<span id="cb37-353"><a href="#cb37-353" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.5_basis.png"</span>),</span>
+<span id="cb37-354"><a href="#cb37-354" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">15</span>, <span class="at">height =</span> <span class="dv">15</span>, <span class="at">dpi =</span> <span class="dv">500</span>, <span class="at">units =</span> <span class="st">"cm"</span>)</span>
+<span id="cb37-355"><a href="#cb37-355" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggsave</span>(<span class="at">filename =</span> <span class="fu">here</span>(<span class="st">"Abbildungen"</span>, <span class="st">"Abb6.5_basis.pdf"</span>),</span>
+<span id="cb37-356"><a href="#cb37-356" aria-hidden="true" tabindex="-1"></a>         <span class="at">width =</span> <span class="dv">15</span>, <span class="at">height =</span> <span class="dv">15</span>, <span class="at">units =</span> <span class="st">"cm"</span>,</span>
+<span id="cb37-357"><a href="#cb37-357" aria-hidden="true" tabindex="-1"></a>         <span class="at">device =</span> cairo_pdf)</span>
+<span id="cb37-358"><a href="#cb37-358" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-359"><a href="#cb37-359" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-360"><a href="#cb37-360" aria-hidden="true" tabindex="-1"></a><span class="fu">### Krümmung des Vorhersagebandes</span></span>
+<span id="cb37-361"><a href="#cb37-361" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-362"><a href="#cb37-362" aria-hidden="true" tabindex="-1"></a>Dass das Vorhersageband tatsächlich gekrümmt ist, wird typischerweise erst in Bereichen sichtbar, die sehr weit vom Zentrum der Verteilung entfernt liegen. Extrapolieren wir die Vorhersagen weit über den beobachteten Wertebereich hinaus, tritt die Krümmung deutlich hervor.</span>
+<span id="cb37-363"><a href="#cb37-363" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-366"><a href="#cb37-366" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-367"><a href="#cb37-367" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: vorhersageband_extrapoliert</span></span>
+<span id="cb37-368"><a href="#cb37-368" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: &gt;</span></span>
+<span id="cb37-369"><a href="#cb37-369" aria-hidden="true" tabindex="-1"></a><span class="co">#|   Weit über den beobachteten Wertebereich hinaus extrapoliertes 99-Prozent-</span></span>
+<span id="cb37-370"><a href="#cb37-370" aria-hidden="true" tabindex="-1"></a><span class="co">#|   Vorhersageband, dessen Krümmung nach außen deutlich sichtbar wird.</span></span>
+<span id="cb37-371"><a href="#cb37-371" aria-hidden="true" tabindex="-1"></a><span class="co">#|   x: Bildungsjahre des Vaters, extrapoliert (UV), y: eigene Bildungsjahre (AV)</span></span>
+<span id="cb37-372"><a href="#cb37-372" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-373"><a href="#cb37-373" aria-hidden="true" tabindex="-1"></a><span class="co"># Vorhersagen weit über den Wertebereich hinaus (x von 0 bis 550)</span></span>
+<span id="cb37-374"><a href="#cb37-374" aria-hidden="true" tabindex="-1"></a>  vorhersagen_extra <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(fit_bildung,</span>
+<span id="cb37-375"><a href="#cb37-375" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">terms    =</span> <span class="st">"f_eduyrs [0:550 by = 5]"</span>,</span>
+<span id="cb37-376"><a href="#cb37-376" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">interval =</span> <span class="st">"prediction"</span>,</span>
+<span id="cb37-377"><a href="#cb37-377" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">ci_level =</span> <span class="fl">0.99</span>)</span>
+<span id="cb37-378"><a href="#cb37-378" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-379"><a href="#cb37-379" aria-hidden="true" tabindex="-1"></a><span class="co"># Extrapoliertes Vorhersageband</span></span>
+<span id="cb37-380"><a href="#cb37-380" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb37-381"><a href="#cb37-381" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>(<span class="at">data =</span> ess8_ch, <span class="fu">aes</span>(<span class="at">x =</span> f_eduyrs, <span class="at">y =</span> eduyrs), <span class="at">alpha =</span> <span class="fl">0.05</span>) <span class="sc">+</span></span>
+<span id="cb37-382"><a href="#cb37-382" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_ribbon</span>(<span class="at">data =</span> vorhersagen_extra,</span>
+<span id="cb37-383"><a href="#cb37-383" aria-hidden="true" tabindex="-1"></a>                <span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high),</span>
+<span id="cb37-384"><a href="#cb37-384" aria-hidden="true" tabindex="-1"></a>                <span class="at">color =</span> <span class="st">"red"</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">fill =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
+<span id="cb37-385"><a href="#cb37-385" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">data =</span> vorhersagen_extra, <span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">y =</span> predicted), <span class="at">color =</span> <span class="st">"blue"</span>) <span class="sc">+</span></span>
+<span id="cb37-386"><a href="#cb37-386" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb37-387"><a href="#cb37-387" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb37-388"><a href="#cb37-388" aria-hidden="true" tabindex="-1"></a>      <span class="at">title    =</span> <span class="st">"Extrapoliertes Vorhersageband: Krümmung sichtbar"</span>,</span>
+<span id="cb37-389"><a href="#cb37-389" aria-hidden="true" tabindex="-1"></a>      <span class="at">subtitle =</span> <span class="st">"99 %-Vorhersageband"</span>,</span>
+<span id="cb37-390"><a href="#cb37-390" aria-hidden="true" tabindex="-1"></a>      <span class="at">x        =</span> <span class="st">"Bildungsjahre des Vaters (extrapoliert)"</span>,</span>
+<span id="cb37-391"><a href="#cb37-391" aria-hidden="true" tabindex="-1"></a>      <span class="at">y        =</span> <span class="st">"Bildungsjahre"</span>,</span>
+<span id="cb37-392"><a href="#cb37-392" aria-hidden="true" tabindex="-1"></a>      <span class="at">caption  =</span> <span class="st">"Daten: ESS8 (2016), Teilstichprobe CH, N = 1418."</span></span>
+<span id="cb37-393"><a href="#cb37-393" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb37-394"><a href="#cb37-394" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-395"><a href="#cb37-395" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-396"><a href="#cb37-396" aria-hidden="true" tabindex="-1"></a><span class="fu">### Anteil der Beobachtungen im Vorhersageband</span></span>
+<span id="cb37-397"><a href="#cb37-397" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-398"><a href="#cb37-398" aria-hidden="true" tabindex="-1"></a>Ein 50 %-Vorhersageband sollte etwa die Hälfte der Beobachtungen einschließen. Das können wir direkt überprüfen. Da die Bildungsjahre nur ganzzahlige Werte annehmen, kann der Anteil vom nominellen Niveau abweichen.</span>
+<span id="cb37-399"><a href="#cb37-399" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-402"><a href="#cb37-402" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb37-403"><a href="#cb37-403" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: anteil_im_band</span></span>
+<span id="cb37-404"><a href="#cb37-404" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-405"><a href="#cb37-405" aria-hidden="true" tabindex="-1"></a><span class="co"># Vorhersageintervall für jeden im Modell verwendeten Fall berechnen</span></span>
+<span id="cb37-406"><a href="#cb37-406" aria-hidden="true" tabindex="-1"></a>  vb <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_bildung, <span class="at">interval =</span> <span class="st">"prediction"</span>, <span class="at">level =</span> niveau_vb)</span>
+<span id="cb37-407"><a href="#cb37-407" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-408"><a href="#cb37-408" aria-hidden="true" tabindex="-1"></a><span class="co"># Liegt der beobachtete Wert innerhalb seines Vorhersageintervalls?</span></span>
+<span id="cb37-409"><a href="#cb37-409" aria-hidden="true" tabindex="-1"></a>  y       <span class="ot">&lt;-</span> fit_bildung<span class="sc">$</span>model<span class="sc">$</span>eduyrs</span>
+<span id="cb37-410"><a href="#cb37-410" aria-hidden="true" tabindex="-1"></a>  im_band <span class="ot">&lt;-</span> y <span class="sc">&gt;=</span> vb[, <span class="st">"lwr"</span>] <span class="sc">&amp;</span> y <span class="sc">&lt;=</span> vb[, <span class="st">"upr"</span>]</span>
+<span id="cb37-411"><a href="#cb37-411" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-412"><a href="#cb37-412" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(im_band)   <span class="co"># Anzahl der Beobachtungen im Vorhersageband</span></span>
+<span id="cb37-413"><a href="#cb37-413" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mean</span>(im_band)  <span class="co"># Anteil: Mittelwert von TRUE (= 1) und FALSE (= 0)</span></span>
+<span id="cb37-414"><a href="#cb37-414" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb37-415"><a href="#cb37-415" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-416"><a href="#cb37-416" aria-hidden="true" tabindex="-1"></a>Hier liegen 62 % der Beobachtungen innerhalb des Vorhersagebands, also deutlich mehr als 50 %. Das liegt an der diskreten und stark auf 9 bis 13 Jahre konzentrierten Verteilung der Bildungsjahre, zudem setzen Vorhersageintervalle normalverteilte Residuen voraus, was hier nur näherungsweise gilt.</span>
+<span id="cb37-417"><a href="#cb37-417" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-418"><a href="#cb37-418" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-419"><a href="#cb37-419" aria-hidden="true" tabindex="-1"></a><span class="fu">## Referenzen {.unnumbered}</span></span>
+<span id="cb37-420"><a href="#cb37-420" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-421"><a href="#cb37-421" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb37-422"><a href="#cb37-422" aria-hidden="true" tabindex="-1"></a>:::</span>
+</code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Begleitmaterial zum Band <em>Bivariate Regression und Korrelation</em> (Springer VS)</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/sn-code-inside/bivariate-regression/blob/main/01_Beispielanwendungen/statusvater_sohn_ess_r2.qmd" class="toc-action"><i class="bi bi-github"></i>Quellcode anzeigen</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Erstellt mit <a href="https://quarto.org">Quarto</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

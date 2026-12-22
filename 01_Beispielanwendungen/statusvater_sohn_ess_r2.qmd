@@ -1,0 +1,394 @@
+---
+title: "Intergenerationale intrafamiliäre Bildungshomogenität"
+author: "Marco Giesselmann"
+lang: de
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    code-copy: true
+    theme: cosmo
+    number-sections: true
+    fig-width: 8
+    fig-height: 5
+    include-in-header:
+      text: |
+        <style>
+        pre code { font-size: 0.85em; }
+        </style>
+execute:
+  warning: false
+  message: false
+nocite: |
+    @R-haven, @R-dplyr, @R-ggplot2, @wickham2016, @R-here, @ggeffects2018, @R-ggeffects, @R-base, @ess8
+editor: source
+---
+
+```{r setup}
+#| include: false
+
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+**Hier werden regressionsbasierte Analysen zum Zusammenhang zwischen der väterlichen Bildung und der Bildung des Kindes bzw. der Befragungsperson in der Schweiz dokumentiert. Die Operationalisierung der sozialen Herkunft über ein väterliches Attribut ergibt sich aus der Statuslogik in Kontexten mit vorherrschendem männlichem Ernährermodell, in dem der Bildungs- und Erwerbsstatus des Mannes prägend für den sozioökonomischen Status der Familie ist. Die Analysen beruhen auf Daten des European Social Survey (ESS) und haben didaktischen Charakter; sie demonstrieren die Anwendung grundlegender bivariater Regressionstechniken mit Fokus auf das Maß der Erklärungskraft in einem für die sozialwissenschaftliche Praxis typischen Datenszenario (viele Beobachtungen mit Messungen auf diskretem Niveau). Die hier dokumentierten Analysen zeichnen im Wesentlichen die Ergebnisse nach, die im Rahmen des Bandes „Bivariate Regression und Korrelation“ der Reihe „Quantitative Sozialforschung“ (Springer VS) didaktisch motiviert werden.**
+
+
+## Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages
+
+```{r}
+#| label: packages
+#| results: hide
+
+# Noch nicht installierte Packages ermitteln und installieren
+  # %in% prüft für jedes Element, ob es in der zweiten Liste vorkommt;
+  # ! kehrt das Ergebnis um (zu: nicht vorkommt)
+  packages     <- c("haven", "dplyr", "ggplot2", "here", "ggeffects")
+  packages_neu <- packages[!packages %in% installed.packages()[, "Package"]]
+  if (length(packages_neu) > 0) install.packages(packages_neu)
+
+# Packages aktivieren
+  library(haven)     # Datenintegration         (Wickham et al., 2025)
+  library(dplyr)     # Datenmanagement          (Wickham, François et al., 2026)
+  library(ggplot2)   # Visualisierungen         (Wickham, 2016)
+  library(here)      # Dateipfade               (Müller, 2025)
+  library(ggeffects) # Vorhersagen aus Modellen (Lüdecke, 2018)
+```
+
+Die Daten liegen im Unterordner `Daten` des Projektordners. Den Pfad dorthin setzen wir mit `here()` aus dem gleichnamigen Package zusammen: `here("Daten", "ESS8e02_3.dta")` erzeugt auf jedem Betriebssystem den korrekten Pfad, ein `setwd()` mit einem absoluten Pfad wird damit überflüssig. Ausgangspunkt ist dabei immer der Projektordner, also der Ordner, in dem die `.Rproj`-Datei liegt.
+
+```{r}
+#| label: daten_einlesen
+#| results: hide
+
+# Daten einlesen
+  ess8 <- read_dta(here("Daten", "ESS8e02_3.dta"))
+```
+
+::: {.callout-note}
+Achtung: Die hier vorgestellte Routine ist auf einen Ausgangsdatensatz im Stata-Format ausgerichtet. Wenn Sie die Befehle direkt übertragen wollen, müssen Sie sicherstellen, dass Sie die entsprechende Version heruntergeladen und lokal (im Daten-Ordner) gespeichert haben.
+Der Datensatz kann kostenlos auf [ess.sikt.no](https://ess.sikt.no/) im Stata-Format bezogen werden.
+:::
+
+
+## Datenaufbereitung
+
+Die beiden Variablen werden vor dem Hintergrund der Fragestellung analysiert, wie stark die Prägekraft der sozialen Bildungsherkunft auf die eigene Bildung ist. Wir steigen mit dem Datenmanagement, der Variablensuche und der Dateninspektion ein – typische Arbeitsschritte vor dem Einstieg in jede bi- oder multivariate Analyse.
+
+### Auswahl der Merkmalsträger
+
+Wir beschränken die empirische Untersuchung auf die Schweiz und erstellen daher einen neuen Teildatensatz `ess8_ch`. Mit `filter()` aus dem Package `dplyr` behalten wir nur diejenigen Zeilen (also Merkmalsträger), für die `cntry == "CH"` gilt, wobei `==` der Vergleichsoperator ist.
+
+```{r}
+#| label: teilstichprobe
+
+# Schweizer Teilstichprobe
+  ess8_ch <- filter(ess8, cntry == "CH")
+  dim(ess8_ch)
+```
+
+`dim()` gibt die Dimensionen des Datensatzes an: Zeilen (Merkmalsträger) und Spalten (Variablen). Der neu gebildete Teildatensatz enthält nach wie vor die gleichen 535 Variablen des Originaldatensatzes, die Anzahl der Beobachtungen ist aber von 44'387 auf 1525 reduziert, da wir nur noch in der Schweiz lebende Personen einbinden.
+
+### Auswahl und Rekodierung der Merkmale
+
+Wir verwenden die Variable `eduyrs` für die metrische Messung der Bildung der Befragungsperson und die klassifizierte Variable `edlvfdch` als Indikator für die Bildungsherkunft. Mit `select()` behalten wir, in erster Linie aus Gründen der Übersichtlichkeit, nur diese beiden Variablen (plus die ID `idno` als Referenz).
+
+```{r}
+#| label: variablenauswahl
+
+# Variablen auswählen
+  ess8_ch <- select(ess8_ch, idno, eduyrs, edlvfdch)
+```
+
+Der Teildatensatz enthält weiterhin 1525 Personen aus der Schweiz, die Anzahl der Merkmale ist jedoch von 535 auf 3 reduziert.
+
+Da es im ESS keine metrische Abfrage des elterlichen Bildungshintergrunds gibt, rekodieren wir die klassifizierte Bildungsvariable in ein analoges metrisches Raster. Wir orientieren uns dabei an einer aus den Daten abgeleiteten Korrespondenztabelle von Bildungsjahren und Bildungsklassifikation. Mit `mutate()` legen wir eine neue Variable an. `case_when()` ordnet dabei jeder Bedingung (links von `~`) einen neuen Wert zu (rechts von `~`); alle Fälle, auf die keine Bedingung zutrifft, erhalten den Wert hinter `.default`.
+
+Zuvor lassen wir uns die Kategorien der Bildungsvariable des Vaters anzeigen. Durch das Zeichen `$` greift R auf eine bestimmte Variable (Spalte) innerhalb eines Datensatzes zu: `ess8_ch$edlvfdch` bedeutet „die Variable `edlvfdch` des Datensatzes `ess8_ch`“. Das zweite `$` wählt aus den Attributen der Variable nur die Wertelabels aus.
+
+```{r}
+#| label: rekodierung
+
+# Kategorien der Bildungsvariable des Vaters anzeigen
+  attributes(ess8_ch$edlvfdch)$labels
+
+# Metrisierung der Bildungskategorien des Vaters in Bildungsjahre
+  # Links steht die Kategorie, rechts die zugeordneten Bildungsjahre;
+  # alle übrigen (auch fehlende) Werte werden zu NA
+  ess8_ch <- mutate(ess8_ch,
+    f_eduyrs = case_when(
+      edlvfdch == 1  ~ 8,   edlvfdch == 2  ~ 6,   edlvfdch == 3  ~ 9,
+      edlvfdch == 4  ~ 10,  edlvfdch == 5  ~ 12,  edlvfdch == 6  ~ 12,
+      edlvfdch == 7  ~ 9,   edlvfdch == 8  ~ 15,  edlvfdch == 9  ~ 12,
+      edlvfdch == 10 ~ 9,   edlvfdch == 11 ~ 9,   edlvfdch == 12 ~ 10,
+      edlvfdch == 13 ~ 10,  edlvfdch == 14 ~ 9,   edlvfdch == 15 ~ 13,
+      edlvfdch == 16 ~ 11,  edlvfdch == 17 ~ 17,  edlvfdch == 18 ~ 18,
+      edlvfdch == 19 ~ 16,  edlvfdch == 20 ~ 16,  edlvfdch == 21 ~ 18,
+      edlvfdch == 22 ~ 19,  edlvfdch == 23 ~ 20,
+      .default = NA
+    )
+  )
+```
+
+### Inspektion der Daten
+
+Im nächsten vorbereitenden Schritt inspizieren wir die ausgewählten Variablen. Besonderes Augenmerk liegt auf der Ermittlung der Skalierung, der Bedeutung der einzelnen Ausprägungen, univariaten Kennwerten sowie der Anzahl und Kodierung der fehlenden Werte. Wir können dazu entweder im Codebook nachschauen oder uns über den `attributes()`-Befehl einen raschen Überblick verschaffen.
+
+```{r}
+#| label: inspektion
+#| fig-alt: >
+#|   Zwei einfache Base-R-Histogramme zur Verteilungsinspektion der eigenen und der
+#|   väterlichen Bildungsjahre.
+#|   x: eigene bzw. väterliche Bildungsjahre, y: Häufigkeit
+
+# Bildungsjahre der Befragungsperson
+  attributes(ess8_ch$eduyrs)
+  summary(ess8_ch$eduyrs)
+  hist(ess8_ch$eduyrs)  # schnelles Histogramm mit Base R, genügt zur Inspektion
+  sd(ess8_ch$eduyrs, na.rm = TRUE)
+
+# Bildungsjahre des Vaters (rekodiert)
+  summary(ess8_ch$f_eduyrs)
+  hist(ess8_ch$f_eduyrs)
+  sd(ess8_ch$f_eduyrs, na.rm = TRUE)
+```
+
+Mit dem `summary()`-Befehl (und einem Abgleich mit dem Codebook bzw. dem `attributes()`-Befehl) können wir kontrollieren, ob die Variablen korrekt kodiert sind. Die Bildungsvariable `eduyrs` wird anhand der abgeschlossenen Bildungsjahre bemessen, mit einem Minimum von 0 und einem Maximum von 26 Bildungsjahren. In unserem Datensatz schließen die Befragten im Durchschnitt ca. 11 Bildungsjahre ab. Infolge der alternativen, indirekten Operationalisierung weisen die Bildungsjahre des Vaters eine leicht abgewandelte Verteilungsform auf, die arithmetischen Mittel entsprechen sich gleichwohl näherungsweise.
+
+Die Standardabweichung berechnet `summary()` nicht, daher berechnen wir sie separat mit `sd()`. Das Argument `na.rm = TRUE` weist R an, fehlende Werte vor der Berechnung zu entfernen, da `sd()` ansonsten bei Vorhandensein von `NA`s selbst `NA` zurückgeben würde.
+
+Aus der `summary()`-Ausgabe lesen wir zudem die Anzahl fehlender Werte ab: 3 Personen haben keine gültige Angabe zu den eigenen Bildungsjahren, 105 keine zur Bildung des Vaters. Da eine Person bei beiden Variablen keinen gültigen Wert hat, fallen insgesamt 107 Personen aus den bivariaten Analysen heraus (N = 1418).
+
+
+## Visuelle Inspektion des Zusammenhangs im Streudiagramm
+
+Grafiken erstellen wir mit dem Package `ggplot2`: Wir definieren zunächst die Datenbasis und das *Aesthetic Mapping* (Zuordnung der Variablen zu den Achsen) und fügen dann schrittweise *Geometrien* (Punkte, Linien) sowie weitere Ebenen (Skalen, Beschriftungen usw.) mit `+` hinzu. Da beide Variablen nur ganzzahlige Werte annehmen, lägen viele Punkte exakt übereinander. `geom_jitter()` fügt deshalb jedem Punkt eine kleine zufällige Abweichung hinzu, sodass sich überlappende Punkte trennen; der Parameter `alpha` bestimmt die Transparenz der Punkte, wodurch Bereiche mit vielen Datenpunkten als dunklere Wolken und seltene Wertekombinationen als einzelne blasse Punkte sichtbar werden. Mit `geom_smooth(method = "lm")` binden wir zusätzlich die Regressionsgerade ein.
+
+```{r}
+#| label: streudiagramm
+#| fig-alt: >
+#|   Streudiagramm mit Jitter: eigene Bildungsjahre nach den Bildungsjahren des Vaters,
+#|   mit deutlich positivem Zusammenhang.
+#|   x: Bildungsjahre des Vaters (UV), y: eigene Bildungsjahre (AV)
+
+# Streudiagramm mit Jitter und Regressionsgerade
+  ggplot(ess8_ch, aes(x = f_eduyrs, y = eduyrs)) +           # Daten und Achsenzuordnung
+    geom_jitter(alpha = 0.2, size = 2) +                     # Jitter und Transparenz
+    geom_smooth(method = "lm", se = FALSE, linewidth = 1) +  # Regressionsgerade
+    scale_x_continuous(breaks = seq(0, 26, 2)) +             # x-Achse: alle 2 Jahre
+    scale_y_continuous(breaks = seq(0, 26, 2)) +             # y-Achse: alle 2 Jahre
+    theme_bw() +                                             # Design: u. a. mit Gitter
+    labs(
+      title    = "Bildungshomogenität in der Familie",
+      subtitle = paste("Streudiagramm zum Zusammenhang zwischen väterlicher",
+                       "und eigener Bildung"),
+      x        = "Bildungsjahre des Vaters",
+      y        = "Bildungsjahre",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1418."
+    ) +
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(face = "italic"),
+      axis.title.x  = element_text(size = 18),
+      axis.title.y  = element_text(size = 18),
+      axis.text.x   = element_text(size = 15),
+      axis.text.y   = element_text(size = 15)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb6.3.png"),
+         width = 18, height = 14, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb6.3.eps"),
+         width = 18, height = 14, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb6.3.pdf"),
+         width = 18, height = 14, units = "cm",
+         device = cairo_pdf)
+```
+
+Das Streudiagramm zeigt einen deutlich positiven Zusammenhang: Mit zunehmender Bildung des Vaters verschiebt sich auch die Verteilung der persönlichen Bildungsjahre nach oben.
+
+
+## Regressions- und Determinationskoeffizient
+
+Das Modell schätzen wir mit `lm()` („linear model“). Die Modellformel `eduyrs ~ f_eduyrs` liest sich als „eduyrs in Abhängigkeit von f_eduyrs“: Links der Tilde `~` steht die abhängige Variable (AV) und rechts davon die unabhängige(n) Variable(n) (UV).
+
+```{r}
+#| label: regression_basis
+
+# Regressionsgerade schätzen: eigene Bildung ~ Bildung des Vaters
+  fit_bildung <- lm(eduyrs ~ f_eduyrs, data = ess8_ch)
+  fit_bildung
+```
+
+Der Basisoutput des `lm()`-Befehls weist Konstante und Regressionskoeffizient aus: Die vorhergesagten Bildungsjahre werden mit jedem zusätzlichen Bildungsjahr des Vaters im Mittel um 0,33 Einheiten größer.
+
+```{r}
+#| label: regression_summary
+
+# Ausführlicher Regressionsoutput
+  summary(fit_bildung)
+```
+
+Im Hintergrund legt der Befehl weitere Parameter der Regressionsanalyse an. Mit `summary()` erhalten wir den ausführlichen Regressionsoutput, darunter Standardfehler, p-Werte und das R² (`Multiple R-squared`); eine ausführliche Erläuterung aller Bestandteile findet sich im Praxisbeispiel zu Bildung und Migrationswertschätzung. Hier erkennen wir anhand des R², dass die Bildung des Vaters 9,8 % der Variation der eigenen Bildungsjahre erklären kann.
+
+
+## Vorhersagen und Vorhersageintervalle
+
+Die vorhergesagte Anzahl persönlicher Bildungsjahre auf Basis der väterlichen Bildungsjahre lässt sich mit dem Befehl `ggpredict()` aus dem Package `ggeffects` ermitteln. Er berechnet die vorhergesagten Werte der AV für ausgewählte Werte der UV, die in eckigen Klammern angegeben werden. Mit `interval = "prediction"` und `ci_level = 0.5` ergänzt er zusätzlich die Grenzen der 50 %-Vorhersageintervalle:
+
+```{r}
+#| label: vorhersagen
+
+# Vorhersagen mit 50 %-Vorhersageintervall für ausgewählte Werte
+  ggpredict(fit_bildung,
+            terms    = "f_eduyrs[8, 12, 16, 20]",
+            interval = "prediction",
+            ci_level = 0.5)
+```
+
+
+## Vorhersageband
+
+Das 50 %-Vorhersageband markiert den Bereich der Verteilung, der 50 % aller Werte enthält (in dem also ein weiterer Fall mit 50 % Sicherheit liegt). Seine Gestalt wird durch die Erklärungskraft des Regressionsfits und somit den Koeffizienten R² dominiert – sein oberer und unterer Grenzverlauf wirken daher linear. Tatsächlich fließt aber auch inferenzstatistische Information zur Parametersicherheit (welche in der Mitte der x-Variable größer und an den Rändern schwächer ist) mit in das Vorhersageband bzw. die Vorhersageintervalle ein. Daher sollten die (leider nicht automatisch in den `ggplot` integrierbaren) Grenzen des Vorhersagebandes nicht als linear modelliert werden – auch wenn sie in der Regel als linear erscheinen. Die hier vorgeschlagene Einbindungsroutine orientiert sich an der Integrationslogik der Konfidenzbänder über `geom_smooth()` (bzw. den unter dessen Haube ablaufenden Routinen).
+
+Gleichzeitig Grundlage und wichtigste Ableitung des Vorhersagebandes ist das ***Vorhersageintervall***. Dieses gibt den Bereich um einen durch die Regression vorhergesagten y-Wert an, in dem sich die reale y-Ausprägung eines Falls mit bestimmter Sicherheit befindet.
+
+Vorhersageintervalle können über die einfache Vorhersagefunktion von `ggpredict()` abgerufen werden: Da die Grenzen eines Vorhersageintervalls nicht exakt linear verlaufen, ist es redlich, zunächst möglichst viele, möglichst nah beieinanderliegende Vorhersageintervalle zu ermitteln (deren Grenzpunkte dann im zweiten Schritt zum Vorhersageband verknüpft werden).
+
+```{r}
+#| label: vorhersageintervalle
+
+# Sicherheitsniveaus festlegen
+  niveau_vb <- 0.50    # Vorhersageband
+  niveau_kb <- 0.9999  # Konfidenzband der Regressionsgeraden
+
+# Vorhersagen samt Vorhersageintervall für viele, dicht liegende x-Werte
+  # 6:20 by = 0.05 ergibt 281 x-Werte im Wertebereich der Bildung des Vaters
+  vorhersagen <- ggpredict(fit_bildung,
+                           terms    = "f_eduyrs [6:20 by = 0.05]",
+                           interval = "prediction",
+                           ci_level = niveau_vb)
+
+# Grenzen des Vorhersageintervalls bei x = 12 (für die Markierung in der Grafik)
+  # [Zeilen, Spalten]: Zeile mit x = 12 auswählen, alle Spalten behalten
+  vorhersage_x12 <- vorhersagen[vorhersagen$x == 12, ]
+```
+
+Der hier erstellte Datensatz `vorhersagen` enthält nun zu mehreren x-Werten entsprechende y-Vorhersagen sowie die unteren und oberen Grenzwerte der jeweiligen Vorhersageintervalle. Diese werden nun per `geom_ribbon()` im `ggplot()` miteinander verknüpft und in eine durch sie umschlossene Fläche – **das Vorhersageband** – verwandelt.
+
+```{r}
+#| label: vorhersageband
+#| fig-alt: >
+#|   Streudiagramm mit Regressionsgerade und Vorhersageband; eine eingezeichnete
+#|   Strecke markiert die Breite des Bandes an einer ausgewählten Position der x-Achse.
+#|   x: Bildungsjahre des Vaters (UV), y: eigene Bildungsjahre (AV)
+
+# Streudiagramm mit Vorhersageband (rot) und Konfidenzband (blau)
+  ggplot(ess8_ch, aes(x = f_eduyrs, y = eduyrs)) +
+    geom_jitter(alpha = 0.04, size = 2) +
+    # Konfidenzband der Regressionsgeraden
+    geom_smooth(method = "lm", se = TRUE, level = niveau_kb,
+                fill = "blue", alpha = 0.3) +
+    # Vorhersageband: Grenzen der Vorhersageintervalle als gestrichelte Linien;
+    # inherit.aes = FALSE: Achsenzuordnung aus ggplot() nicht übernehmen,
+    # da die Daten hier aus dem Datensatz vorhersagen stammen
+    geom_ribbon(data = vorhersagen,
+                aes(x = x, ymin = conf.low, ymax = conf.high),
+                color = "red", linetype = "dashed", fill = NA, inherit.aes = FALSE) +
+    # Einzelnes Vorhersageintervall bei x = 12 als senkrechte Linie
+    annotate("segment", x = 12, xend = 12,
+             y = vorhersage_x12$conf.low, yend = vorhersage_x12$conf.high,
+             color = "red", linewidth = 1) +
+    scale_x_continuous(breaks = seq(0, 26, 2)) +
+    scale_y_continuous(breaks = seq(0, 26, 2)) +
+    theme_bw() +
+    # Untertitel aus den Niveaus zusammensetzen; format() wandelt die Zahlen
+    # in Text um, decimal.mark = "," setzt das Dezimalkomma
+    labs(
+      title    = "Bildungshomogenität in der Familie",
+      subtitle = paste0("Streudiagramm mit ",
+                        format(niveau_vb * 100), " %-Vorhersageband (rot) und ",
+                        format(niveau_kb * 100, decimal.mark = ","),
+                        " %-Konfidenzband (blau)"),
+      x        = "Bildungsjahre des Vaters",
+      y        = "Bildungsjahre",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1418."
+    ) +
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(face = "italic", size = 9),
+      axis.title.x  = element_text(size = 18),
+      axis.title.y  = element_text(size = 18),
+      axis.text.x   = element_text(size = 15),
+      axis.text.y   = element_text(size = 15)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb6.5_basis.png"),
+         width = 15, height = 15, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb6.5_basis.pdf"),
+         width = 15, height = 15, units = "cm",
+         device = cairo_pdf)
+```
+
+### Krümmung des Vorhersagebandes
+
+Dass das Vorhersageband tatsächlich gekrümmt ist, wird typischerweise erst in Bereichen sichtbar, die sehr weit vom Zentrum der Verteilung entfernt liegen. Extrapolieren wir die Vorhersagen weit über den beobachteten Wertebereich hinaus, tritt die Krümmung deutlich hervor.
+
+```{r}
+#| label: vorhersageband_extrapoliert
+#| fig-alt: >
+#|   Weit über den beobachteten Wertebereich hinaus extrapoliertes 99-Prozent-
+#|   Vorhersageband, dessen Krümmung nach außen deutlich sichtbar wird.
+#|   x: Bildungsjahre des Vaters, extrapoliert (UV), y: eigene Bildungsjahre (AV)
+
+# Vorhersagen weit über den Wertebereich hinaus (x von 0 bis 550)
+  vorhersagen_extra <- ggpredict(fit_bildung,
+                                 terms    = "f_eduyrs [0:550 by = 5]",
+                                 interval = "prediction",
+                                 ci_level = 0.99)
+
+# Extrapoliertes Vorhersageband
+  ggplot() +
+    geom_point(data = ess8_ch, aes(x = f_eduyrs, y = eduyrs), alpha = 0.05) +
+    geom_ribbon(data = vorhersagen_extra,
+                aes(x = x, ymin = conf.low, ymax = conf.high),
+                color = "red", linetype = "dashed", fill = NA) +
+    geom_line(data = vorhersagen_extra, aes(x = x, y = predicted), color = "blue") +
+    theme_minimal() +
+    labs(
+      title    = "Extrapoliertes Vorhersageband: Krümmung sichtbar",
+      subtitle = "99 %-Vorhersageband",
+      x        = "Bildungsjahre des Vaters (extrapoliert)",
+      y        = "Bildungsjahre",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1418."
+    )
+```
+
+### Anteil der Beobachtungen im Vorhersageband
+
+Ein 50 %-Vorhersageband sollte etwa die Hälfte der Beobachtungen einschließen. Das können wir direkt überprüfen. Da die Bildungsjahre nur ganzzahlige Werte annehmen, kann der Anteil vom nominellen Niveau abweichen.
+
+```{r}
+#| label: anteil_im_band
+
+# Vorhersageintervall für jeden im Modell verwendeten Fall berechnen
+  vb <- predict(fit_bildung, interval = "prediction", level = niveau_vb)
+
+# Liegt der beobachtete Wert innerhalb seines Vorhersageintervalls?
+  y       <- fit_bildung$model$eduyrs
+  im_band <- y >= vb[, "lwr"] & y <= vb[, "upr"]
+
+  sum(im_band)   # Anzahl der Beobachtungen im Vorhersageband
+  mean(im_band)  # Anteil: Mittelwert von TRUE (= 1) und FALSE (= 0)
+```
+
+Hier liegen 62 % der Beobachtungen innerhalb des Vorhersagebands, also deutlich mehr als 50 %. Das liegt an der diskreten und stark auf 9 bis 13 Jahre konzentrierten Verteilung der Bildungsjahre, zudem setzen Vorhersageintervalle normalverteilte Residuen voraus, was hier nur näherungsweise gilt.
+
+
+## Referenzen {.unnumbered}
+
+::: {#refs}
+:::

@@ -1,0 +1,385 @@
+---
+title: "Aktuelle und letztjährige Lebenszufriedenheit (Kursdaten)"
+author: "Marco Giesselmann"
+lang: de
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    code-copy: true
+    theme: cosmo
+    number-sections: true
+    fig-width: 8
+    fig-height: 5
+    include-in-header:
+      text: |
+        <style>
+        pre code { font-size: 0.85em; }
+        </style>
+execute:
+  warning: false
+  message: false
+nocite: |
+    @R-haven, @R-dplyr, @R-ggplot2, @wickham2016, @R-here, @ggeffects2018, @R-ggeffects, @R-base
+editor: source
+---
+
+```{r setup}
+#| include: false
+
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+**Hier werden regressionsbasierte Analysen zum Zusammenhang zwischen der *letztjährigen* und *aktuellen* Lebenszufriedenheit studierender Personen dokumentiert. Diese Analysen beruhen auf Daten einer Kursbefragung an der Universität Zürich (im Ordner `Daten` enthalten) und haben didaktischen Charakter; sie eignen sich insbesondere aufgrund der geringen Fallzahl für grundlegende Demonstrationen zur Regressionstechnik. Die hier dokumentierten Analysen zeichnen im Wesentlichen die Ergebnisse nach, die im Rahmen des Bandes „Bivariate Regression und Korrelation“ der Reihe „Quantitative Sozialforschung“ (Springer VS) didaktisch motiviert werden. Diese Dokumentation dient in erster Linie der Replikation – eine ausführlichere Kommentierung von Befehlen und Output zur Regressionsanalyse wird in den ESS-basierten Praxisbeispielen angeboten.**
+
+
+## Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages
+
+```{r}
+#| label: packages
+#| results: hide
+
+# Noch nicht installierte Packages ermitteln und installieren
+  packages     <- c("haven", "dplyr", "ggplot2", "here", "ggeffects")
+  packages_neu <- packages[!packages %in% installed.packages()[, "Package"]]
+  if (length(packages_neu) > 0) install.packages(packages_neu)
+
+# Packages aktivieren
+  library(haven)     # Datenintegration          (Wickham et al., 2025)
+  library(dplyr)     # Datenmanagement           (Wickham, François et al., 2026)
+  library(ggplot2)   # Visualisierungen          (Wickham, 2016)
+  library(here)      # Dateipfade                (Müller, 2025)
+  library(ggeffects) # Vorhersagen aus Modellen  (Lüdecke, 2018)
+```
+
+```{r}
+#| label: daten_einlesen
+#| results: hide
+
+# Daten einlesen
+  kursdaten <- read_dta(here("Daten", "kursdaten.dta"))
+```
+
+
+## Dateninspektion
+
+```{r}
+#| label: dateninspektion
+#| fig-alt: >
+#|   Zwei einfache Base-R-Histogramme zur Verteilungsinspektion der aktuellen und der
+#|   letztjährigen Lebenszufriedenheit von Studierenden.
+#|   x: Lebenszufriedenheit (Skala 0 bis 100), y: Häufigkeit
+
+# Dimensionen des Datensatzes
+  dim(kursdaten)
+
+# Aktuelle Lebenszufriedenheit
+  attributes(kursdaten$lezufr)
+  summary(kursdaten$lezufr)
+  hist(kursdaten$lezufr)  # schnelles Histogramm mit Base R, genügt zur Inspektion
+
+# Letztjährige Lebenszufriedenheit
+  attributes(kursdaten$llezufr)
+  summary(kursdaten$llezufr)
+  hist(kursdaten$llezufr)
+
+# Variablen umbenennen für bessere Lesbarkeit
+  kursdaten <- rename(kursdaten,
+                      lz_aktuell = lezufr,
+                      lz_vorjahr = llezufr)
+```
+
+Der eingelesene Kursdatensatz enthält 37 Beobachtungen von Studierenden der Universität Zürich und stellt deren Eigenschaften in insgesamt 9 Variablen dar. Im analytischen Fokus steht der Zusammenhang zwischen der letztjährigen Lebenszufriedenheit (`lz_vorjahr`, im Datensatz `llezufr`) und der aktuellen Lebenszufriedenheit (`lz_aktuell`, im Datensatz `lezufr`) studentischer Personen. Beide Konstrukte wurden auf einer 100er-Skala mit folgenden Fragen erhoben: „Zunächst möchten wir von Ihnen wissen, wie zufrieden Sie derzeit mit Ihrem Leben insgesamt sind“ bzw. „… und wie war das vor einem Jahr? Wie zufrieden waren Sie zu dieser Zeit in 2021 mit Ihrem Leben insgesamt?“
+
+
+## Streudiagramm mit Regressionsgerade
+
+```{r}
+#| label: streudiagramm
+#| fig-alt: >
+#|   Streudiagramm der aktuellen gegen die letztjährige Lebenszufriedenheit von 37
+#|   Studierenden mit deutlich ansteigender Regressionsgerade.
+#|   x: Lebenszufriedenheit letztes Jahr (UV), y: aktuelle Lebenszufriedenheit (AV)
+
+# Streudiagramm mit Regressionsgerade
+  ggplot(kursdaten, aes(x = lz_vorjahr, y = lz_aktuell)) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", se = FALSE) +
+    scale_x_continuous(breaks = seq(0, 100, 10)) +
+    scale_y_continuous(breaks = seq(0, 100, 10)) +
+    theme_bw() +
+    labs(
+      title    = "Letztjährige und aktuelle Lebenszufriedenheit",
+      subtitle = "Streudiagramm mit Regressionsgerade",
+      x        = "Lebenszufriedenheit letztes Jahr",
+      y        = "Aktuelle Lebenszufriedenheit",
+      caption  = "Daten: Kursdaten Studierender, N = 37. Skala 0 bis 100."
+    ) +
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(face = "italic"),
+      axis.title.x  = element_text(size = 16),
+      axis.title.y  = element_text(size = 16),
+      axis.text.x   = element_text(size = 14),
+      axis.text.y   = element_text(size = 14)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb6.2.png"),
+         width = 20, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb6.2.eps"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb6.2.pdf"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Parameter und Erklärungskraft der Regressionsgeraden
+
+Die visuelle Inspektion des Streudiagramms zeugt bereits von einer starken Bindung der beiden Verteilungen bzw. Variablen aneinander: Bei den meisten Studierenden ähneln sich letztjährige und aktuelle Lebenszufriedenheit ziemlich stark. Dementsprechend eng liegen die meisten Punkte an der Regressionsgeraden. Davon zeugt auch das R², welches eine Erklärungskraft von etwa 0,5 ausweist (das R² wird in der erweiterten Variante des Regressionsoutputs dargestellt, die durch den `summary()`-Befehl ausgelöst wird):
+
+```{r}
+#| label: regression
+
+# Regressionsgerade schätzen: aktuelle ~ letztjährige Lebenszufriedenheit
+  fit_lezu <- lm(lz_aktuell ~ lz_vorjahr, data = kursdaten)
+  summary(fit_lezu)
+```
+
+
+## Didaktische Aufbereitung von R² im Streudiagramm
+
+```{r}
+#| label: r2_grafik
+#| fig-alt: >
+#|   Streudiagramm mit Regressionsgerade und waagerechter Mittelwertlinie; für alle
+#|   Punkte sind die erklärten und die unerklärten Abweichungen als Strecken
+#|   eingezeichnet und ein Beispiel-Fall wird hervorgehoben.
+#|   x: Lebenszufriedenheit letztes Jahr (UV), y: aktuelle Lebenszufriedenheit (AV)
+
+# Mittelwert der aktuellen Lebenszufriedenheit als Referenzlinie
+  # fit_lezu$model enthält nur die im Modell verwendeten Fälle (ohne NAs)
+  mean_y <- mean(fit_lezu$model$lz_aktuell)
+
+# Vorhersagen und Markierungen für die Grafik
+  # Hervorgehoben wird der Punkt (40 | 35). Für den Punkt (40 | 0) auf derselben
+  # x-Position werden keine Linien gezeichnet, damit sich die Linien nicht überlagern
+  kursdaten <- mutate(kursdaten,
+                      vorhersage  = predict(fit_lezu, kursdaten),
+                      hervorheben = lz_vorjahr == 40 & lz_aktuell == 35,
+                      ohne_linien = lz_vorjahr == 40 & lz_aktuell == 0)
+
+# Streudiagramm mit Abweichungsdekomposition
+  ggplot(kursdaten, aes(x = lz_vorjahr, y = lz_aktuell)) +
+    geom_point(aes(alpha = hervorheben), size = 4) +
+    scale_alpha_manual(values = c("TRUE" = 1, "FALSE" = 0.05)) +
+    geom_smooth(method = "lm", se = FALSE, color = "blue") +
+    geom_hline(yintercept = mean_y, color = "black") +
+    # Hervorgehobener Fall: unerklärte (rot) und gesamte (gepunktet) Abweichung, kräftig
+    geom_segment(data = filter(kursdaten, hervorheben),
+                 aes(y = vorhersage, xend = lz_vorjahr, yend = lz_aktuell),
+                 color = "red",   linewidth = 0.8) +
+    geom_segment(data = filter(kursdaten, hervorheben),
+                 aes(y = mean_y,     xend = lz_vorjahr, yend = lz_aktuell),
+                 color = "black", linetype = "dotted", linewidth = 1.2) +
+    # Alle übrigen Fälle: dieselben Linien, blass
+    geom_segment(data = filter(kursdaten, !ohne_linien & !hervorheben),
+                 aes(y = vorhersage, xend = lz_vorjahr, yend = lz_aktuell),
+                 color = "red",   alpha = 0.3) +
+    geom_segment(data = filter(kursdaten, !ohne_linien & !hervorheben),
+                 aes(y = mean_y,     xend = lz_vorjahr, yend = lz_aktuell),
+                 color = "black", alpha = 0.3, linetype = "dotted", linewidth = 0.9) +
+    scale_x_continuous(breaks = seq(0, 100, 10)) +
+    theme_bw() +
+    labs(
+      title    = "Letztjährige und aktuelle Lebenszufriedenheit",
+      subtitle = paste("Streudiagramm mit Regressionsgerade, Referenzlinie",
+                       "und Abweichungsdekomposition"),
+      x        = "Lebenszufriedenheit letztes Jahr",
+      y        = "Aktuelle Lebenszufriedenheit",
+      caption  = "Daten: Kursdaten Studierender, N = 37. Skala 0 bis 100."
+    ) +
+    theme(
+      plot.title       = element_text(size = 20),
+      plot.subtitle    = element_text(face = "italic"),
+      axis.title.x     = element_text(size = 16),
+      axis.title.y     = element_text(size = 16),
+      axis.text.x      = element_text(size = 14),
+      axis.text.y      = element_text(size = 14),
+      panel.grid.major = element_blank(),
+      panel.grid.minor = element_blank(),
+      legend.position  = "none"
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb6.4.png"),
+         width = 20, height = 16, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb6.4.eps"),
+         width = 20, height = 16, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb6.4.pdf"),
+         width = 20, height = 16, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Berechnung von R² über Varianzkomponenten
+
+Das R² setzt die durch das Modell erklärte Variation ins Verhältnis zur Gesamtvariation der AV. Erklärte Variation und Gesamtvariation, sowie die unerklärte Variation als Differenz, lassen sich direkt aus den Abweichungen der einzelnen Fälle berechnen.
+
+```{r}
+#| label: variation_unerklaert
+
+# Unerklärte Variation: Abweichungen der Beobachtungen von der Regressionsgeraden
+  fehler <- resid(fit_lezu)       # Abweichungen (nur gültige Fälle)
+  sum(abs(fehler))                # Summe der absoluten Abweichungen
+  ss_unerklaert <- sum(fehler^2)  # Summe der quadrierten Abweichungen
+  ss_unerklaert                   # ss = sum of squares
+```
+
+```{r}
+#| label: variation_gesamt
+
+# Gesamtvariation: Abweichungen der Beobachtungen vom Mittelwert
+  abweichung_gesamt <- fit_lezu$model$lz_aktuell - mean_y
+  sum(abs(abweichung_gesamt))
+  ss_gesamt <- sum(abweichung_gesamt^2)
+  ss_gesamt
+```
+
+```{r}
+#| label: variation_erklaert
+
+# Erklärte Variation: Abweichungen der Vorhersagen vom Mittelwert
+  abweichung_erklaert <- fitted(fit_lezu) - mean_y
+  sum(abs(abweichung_erklaert))
+  ss_erklaert <- sum(abweichung_erklaert^2)
+  ss_erklaert
+```
+
+Das Verhältnis von erklärter zu gesamter Variation ergibt das R², derselbe Wert wie im Regressionsoutput. Auch die Quadratsummen lassen sich mit dem Output abgleichen: `anova()` weist die erklärte (Zeile `lz_vorjahr`) und die unerklärte Variation (Zeile `Residuals`) in der Spalte `Sum Sq` aus.
+
+```{r}
+#| label: r2_berechnung
+
+# R² als Anteil der erklärten an der gesamten Variation
+  ss_erklaert / ss_gesamt
+  summary(fit_lezu)$r.squared  # zum Vergleich: R² aus dem Regressionsoutput
+
+# Abgleich der Quadratsummen mit dem Regressionsoutput
+  anova(fit_lezu)
+```
+
+### Tabellarische Darstellung der Abweichungen
+
+```{r}
+#| label: tabelle_unerklaert
+
+# Reihenfolge der Fälle für die Tabellen
+  # Fall 35 an erster Stelle, da dies der Beispielfall in Abb. 6.4 ist
+  reihenfolge <- c(35, 2:34, 1, 36:37)
+
+# Tabelle der unerklärten Abweichungen (Zeilennummer = Fall-ID)
+  # row.names = NULL nummeriert die Zeilen nach der neuen Reihenfolge
+  tab_unerklaert <- data.frame(
+    LZ_beobachtet    = as.numeric(fit_lezu$model$lz_aktuell)[reihenfolge],
+    LZ_vorhergesagt  = fitted(fit_lezu)[reihenfolge],
+    Fehler           = fehler[reihenfolge],
+    Fehler_quadriert = fehler[reihenfolge]^2,
+    row.names        = NULL
+  )
+
+# Summenzeile anfügen und auf eine Nachkommastelle gerundet ausgeben
+  summe <- data.frame(LZ_beobachtet    = NA,
+                      LZ_vorhergesagt  = NA,
+                      Fehler           = sum(abs(tab_unerklaert$Fehler)),
+                      Fehler_quadriert = sum(tab_unerklaert$Fehler_quadriert),
+                      row.names        = "Summe (der Beträge)")
+  round(rbind(tab_unerklaert, summe), 1)
+```
+
+Für die Gesamtvariation ist die „Vorhersage“ bei allen Fällen der Mittelwert – also die bestmögliche Vorhersage ohne Kenntnis der UV.
+
+```{r}
+#| label: tabelle_gesamt
+
+# Tabelle der Gesamtabweichungen (Vorhersage = Mittelwert)
+  tab_gesamt <- data.frame(
+    LZ_beobachtet    = as.numeric(fit_lezu$model$lz_aktuell)[reihenfolge],
+    LZ_vorhergesagt  = mean_y,
+    Fehler           = abweichung_gesamt[reihenfolge],
+    Fehler_quadriert = abweichung_gesamt[reihenfolge]^2,
+    row.names        = NULL
+  )
+
+# Summenzeile anfügen und auf eine Nachkommastelle gerundet ausgeben
+  summe <- data.frame(LZ_beobachtet    = NA,
+                      LZ_vorhergesagt  = NA,
+                      Fehler           = sum(abs(tab_gesamt$Fehler)),
+                      Fehler_quadriert = sum(tab_gesamt$Fehler_quadriert),
+                      row.names        = "Summe (der Beträge)")
+  round(rbind(tab_gesamt, summe), 1)
+```
+
+
+## Vorhersagen und Vorhersageintervall
+
+```{r}
+#| label: vorhersageintervall
+#| fig-alt: >
+#|   Streudiagramm der aktuellen und letztjährigen Lebenszufriedenheit mit
+#|   Regressionsgerade, Konfidenzband auf 95 %-Niveau und zwei gestrichelten Linien,
+#|   die das 90-Prozent-Vorhersageintervall begrenzen.
+#|   x: Lebenszufriedenheit letztes Jahr (UV), y: aktuelle Lebenszufriedenheit (AV)
+
+# Sicherheitsniveaus festlegen
+  niveau_vi <- 0.90    # Vorhersageintervall
+  niveau_kb <- 0.95    # Konfidenzband der Regressionsgeraden
+
+# Vorhergesagte Werte mit Vorhersageintervall für ausgewählte Werte
+  ggpredict(fit_lezu, terms = "lz_vorjahr [0, 40, 70, 100]",
+            interval = "prediction", ci_level = niveau_vi)
+
+# Vorhersageintervall für alle Fälle berechnen und dem Datensatz hinzufügen
+  vi <- predict(fit_lezu, newdata = kursdaten,
+                interval = "prediction", level = niveau_vi)
+  kursdaten$vi_unten <- vi[, "lwr"]
+  kursdaten$vi_oben  <- vi[, "upr"]
+
+# Streudiagramm mit Konfidenzband und Grenzen des Vorhersageintervalls
+  ggplot(kursdaten, aes(x = lz_vorjahr, y = lz_aktuell)) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", se = TRUE, level = niveau_kb) +
+    geom_line(aes(y = vi_unten), color = "red", linetype = "dashed", linewidth = 0.5) +
+    geom_line(aes(y = vi_oben),  color = "red", linetype = "dashed", linewidth = 0.5) +
+    scale_x_continuous(breaks = seq(0, 100, 10)) +
+    scale_y_continuous(breaks = seq(0, 100, 10)) +
+    theme_bw() +
+    labs(
+      title    = "Letztjährige und aktuelle Lebenszufriedenheit",
+      subtitle = paste0("Streudiagramm mit Regressionsgerade, ",
+                        niveau_kb * 100, " %-Konfidenzband (grau) und ",
+                        niveau_vi * 100, " %-Vorhersageintervall (rot)"),
+      x        = "Lebenszufriedenheit letztes Jahr",
+      y        = "Aktuelle Lebenszufriedenheit",
+      caption  = "Daten: Kursdaten Studierender, N = 37. Skala 0 bis 100."
+    ) +
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(face = "italic"),
+      axis.title.x  = element_text(size = 16),
+      axis.title.y  = element_text(size = 16),
+      axis.text.x   = element_text(size = 14),
+      axis.text.y   = element_text(size = 14)
+    )
+```
+
+
+## Referenzen {.unnumbered}
+
+::: {#refs}
+:::

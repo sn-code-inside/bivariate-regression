@@ -1,0 +1,506 @@
+---
+title: "Logarithmische Regression: Bildung und politisches Interesse"
+author: "Marco Giesselmann"
+lang: de
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    code-copy: true
+    theme: cosmo
+    number-sections: true
+    fig-width: 8
+    fig-height: 5
+    include-in-header:
+      text: |
+        <style>
+        pre code { font-size: 0.85em; }
+        </style>
+execute:
+  warning: false
+  message: false
+nocite: |
+    @R-haven, @R-dplyr, @R-ggplot2, @wickham2016, @R-here, @R-binsreg, @ggeffects2018, @R-ggeffects, @R-patchwork, @R-base, @ess8
+editor: source
+---
+
+```{r setup}
+#| include: false
+
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+**In der Regressionsanalyse untersuchen wir den Zusammenhang zweier metrischer Variablen. Während die Regressionsgerade ein lineares Analyseinstrument ist, sind die damit beschriebenen Zusammenhänge nicht notwendigerweise linear. Das stellt nicht zwingend ein Problem dar, da die Interpretation des Regressionskoeffizienten als „durchschnittlicher Effekt“ in den meisten Fällen trotzdem Sinn ergibt. Insbesondere bei starken Abweichungen von der Linearität sind allerdings analytische Modifikationen der Regressionsanalyse geboten, die auf die Modellierung der Nicht-Linearität ausgerichtet sind. Und auch geringgradige Linearitätsabweichungen motivieren Forschende gelegentlich dazu, nach analytischen Alternativen zur Standardregression zu suchen. Als Teil der Dateninspektion bzw. -exploration sollte bei analytischem Interesse an zwei metrischen Variablen immer auch die Form des Zusammenhangs – bzw. der Grad an Linearitätsabweichung – überprüft werden.**
+
+**Im Folgenden beschäftigen wir uns mit dem Einfluss der *Bildung* auf das *Interesse an der Politik* in der Schweizer Bevölkerung auf Basis des European Social Survey (ESS8). Das Merkmal Bildung wird über die Bildungsjahre (`eduyrs`) gemessen, das Interesse an der Politik über die Frage „Wie stark ist Ihr Interesse an Politik?“ (`polintr`) auf einer 4er-Skala von 1 = „sehr großes Interesse“ bis 4 = „gar kein Interesse“. Trotz der geringen Anzahl an Skalenpunkten der abhängigen Variable gehen wir von quasi-metrischem Skalenniveau aus.**
+
+
+## Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages
+
+```{r}
+#| label: packages
+#| results: hide
+
+# Noch nicht installierte Packages ermitteln und installieren
+  # %in% prüft für jedes Element, ob es in der zweiten Liste vorkommt;
+  # ! kehrt das Ergebnis um (zu: nicht vorkommt)
+  packages     <- c("haven", "dplyr", "ggplot2", "here", "binsreg", "ggeffects")
+  packages_neu <- packages[!packages %in% installed.packages()[, "Package"]]
+  if (length(packages_neu) > 0) install.packages(packages_neu)
+
+# Packages aktivieren
+  library(haven)     # Datenintegration         (Wickham et al., 2025)
+  library(dplyr)     # Datenmanagement          (Wickham, François et al., 2026)
+  library(ggplot2)   # Visualisierungen         (Wickham, 2016)
+  library(here)      # Dateipfade               (Müller, 2025)
+  library(binsreg)   # Binned Scatterplots      (Cattaneo et al., 2026)
+  library(ggeffects) # Vorhersagen aus Modellen (Lüdecke, 2018)
+```
+
+```{r}
+#| label: daten_einlesen
+#| results: hide
+
+# Daten einlesen
+  ess8 <- read_dta(here("Daten", "ESS8e02_3.dta"))
+```
+
+::: {.callout-note}
+Achtung: Die hier vorgestellte Routine ist auf einen Ausgangsdatensatz im Stata-Format ausgerichtet. Wenn Sie die Befehle direkt übertragen wollen, müssen Sie sicherstellen, dass Sie die entsprechende Version heruntergeladen und lokal (im Daten-Ordner) gespeichert haben.
+Der Datensatz kann kostenlos auf [ess.sikt.no](https://ess.sikt.no/) im Stata-Format bezogen werden.
+:::
+
+
+## Datenmanagement
+
+### Auswahl der Merkmalsträger und Variablenmanagement
+
+Wir führen die Analyse auf Basis der **Schweizer Teilstichprobe** durch und schließen zudem Bildungsausreißer mit weniger als 3 und mehr als 22 Bildungsjahren aus der Analyse aus.
+
+::: {.callout-note}
+Mit Blick auf die später durchgeführte Logarithmierung der UV umgeht dieser Ausschluss auch ein technisches Problem: Der Logarithmus ist für $x \le 0$ nicht definiert, da keine Potenzierung einer Zahl das Ergebnis 0 oder einen negativen Wert erzeugt. Bei der logarithmischen Regression müssen Einheiten mit $x \le 0$ daher entweder aus der Analyse ausgeschlossen oder auf den Wert $x = 1$ gesetzt werden – eine Prozedur, die fragwürdig erscheinen mag, aber in der wissenschaftlichen Praxis üblich ist [vgl. @brady2018]. Oftmals wird auch empfohlen, sämtliche x-Werte um eine Einheit zu erhöhen, um letztlich $\hat{y} = b_0 + b_1 \ln(x + 1)$ zu modellieren [vgl. @wooldridge2020, S. 193f.]. Falls es sich bei den negativen bzw. Nullwerten nicht um Residualausprägungen handelt, sollte die logarithmische Spezifikation gleichwohl grundsätzlich hinterfragt und ggf. nach einer anderen Modellierungsvariante gesucht werden.
+:::
+
+```{r}
+#| label: teilstichprobe
+
+# Schweizer Teilstichprobe, ohne Bildungsausreißer (weniger als 3, mehr als 22 Jahre)
+  ess8_ch <- filter(ess8, cntry == "CH" & eduyrs > 2 & eduyrs < 23)
+```
+
+Da die Originalvariable zur Messung des politischen Interesses nicht entsprechend der Intuition (geringster Wert = geringstes Interesse, höchster Wert = höchstes Interesse) gepolt ist, nehmen wir eine Invertierung der Skala vor mit `5 - polintr` ($1 \rightarrow 4$, $2 \rightarrow 3$, etc.).
+
+```{r}
+#| label: umpolung
+
+# AV umpolen: 1 = gar kein Interesse, 4 = sehr großes Interesse
+  ess8_ch$polintr_rev <- 5 - ess8_ch$polintr
+```
+
+```{r}
+#| label: variableninspektion
+
+# Häufigkeiten vor und nach der Umpolung (useNA zeigt auch fehlende Werte)
+  table(ess8_ch$polintr,     useNA = "ifany")
+  table(ess8_ch$polintr_rev, useNA = "ifany")
+  table(ess8_ch$eduyrs,      useNA = "ifany")
+
+# Attribute der Variablen
+  attributes(ess8_ch$polintr)
+  attributes(ess8_ch$polintr_rev)  # NULL: Labels gehen bei der Umpolung verloren
+  attributes(ess8_ch$eduyrs)
+
+# Dimensionen des Datensatzes
+  dim(ess8_ch)
+```
+
+Unser Datensatz reduziert sich auf 1508 Merkmalsträger, von denen gleichwohl einer keine gültige Angabe in der Interessenvariable gemacht hat. Der Stichprobenumfang der Analyse ist also 1507.
+
+### Auswahl der Merkmale
+
+Wir beschränken den Datensatz auf die analyserelevanten Variablen (und behalten der Einfachheit halber die vordefinierten Variablennamen bei).
+
+```{r}
+#| label: variablenauswahl
+
+# Analyserelevante Variablen auswählen
+  ess8_ch <- select(ess8_ch, idno, polintr_rev, eduyrs)
+```
+
+
+## Univariate Statistik
+
+```{r}
+#| label: univariate_statistik
+
+# Übersicht über alle Variablen und Standardabweichung der AV
+  summary(ess8_ch)
+  sd(ess8_ch$polintr_rev, na.rm = TRUE)
+```
+
+### Graphische univariate Darstellung
+
+```{r}
+#| label: balkendiagramme
+#| fig-alt: >
+#|   Zwei Balkendiagramme: Verteilung des politischen Interesses über vier Ausprägungen
+#|   und Verteilung der Bildungsjahre.
+#|   x: politisches Interesse bzw. Bildungsjahre, y: Häufigkeit
+
+# Verteilung des politischen Interesses mittels Balkendiagramm
+  ggplot(ess8_ch, aes(x = polintr_rev)) +
+    geom_bar(fill = "lightblue", color = "blue") +
+    theme_bw() +
+    labs(
+      title   = "Verteilung des politischen Interesses",
+      x       = "",
+      y       = "Häufigkeit",
+      caption = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1507."
+    )
+
+# Verteilung der Bildungsjahre mittels Balkendiagramm
+  ggplot(ess8_ch, aes(x = eduyrs)) +
+    geom_bar(fill = "lightblue", color = "blue") +
+    scale_x_continuous(breaks = seq(0, 30, 3)) +
+    theme_bw() +
+    labs(
+      title   = "Verteilung der Bildungsjahre",
+      x       = "",
+      y       = "Häufigkeit",
+      caption = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1508."
+    )
+```
+
+
+## Linearitätsdiagnose
+
+### Vorüberlegungen
+
+Welche Zusammenhangsformen sind denkbar? Vermutung: Um politische Diskurse umfassend nachvollziehen zu können, ist ein bestimmtes Bildungsniveau notwendig. Bis zu dem Bildungsbereich, in dem die Grundzüge des politischen Diskurses nachvollzogen werden können, ist der bildungsbezogene Interessenanstieg daher relativ steil. In und insbesondere ab diesem Bereich sind die bildungsbedingten Interessensprünge dann nicht mehr so groß. Der Interessenzuwachs sollte also tendenziell mit größer werdender Bildung abnehmen.
+
+### Visuelle Inspektion
+
+#### (a) Streudiagramm
+
+```{r}
+#| label: streudiagramm
+#| fig-alt: >
+#|   Streudiagramm des politischen Interesses (vier Stufen) nach Bildungsjahren mit
+#|   gejitterten, halbtransparenten Punkten.
+#|   x: Bildungsjahre (UV), y: Interesse an der Politik (AV)
+
+# Streudiagramm mit Jitter
+  ggplot(ess8_ch, aes(x = eduyrs, y = polintr_rev)) +
+    geom_jitter(alpha = 0.2, size = 2) +
+    scale_x_continuous(breaks = seq(0, 20, 5)) +
+    scale_y_continuous(breaks = seq(0, 5, 1)) +
+    theme_classic() +
+    labs(
+      title    = "Interesse an der Politik nach Bildungsjahren",
+      subtitle = "Gar kein (1) – sehr großes (4) Interesse an der Politik",
+      x        = "Bildungsjahre",
+      y        = "Interesse an der Politik",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1507."
+    )
+```
+
+Der positive Zusammenhang schält sich bereits auf Basis des Streudiagramms deutlich heraus: Die niedrigen Interessenkategorien dünnen mit zunehmender Bildung deutlich aus, auch im Kernbereich der Verteilung ist eine Stufenstruktur erkennbar. Lediglich im geringgebildeten Bereich überwiegen Personen mit wenig Interesse.
+
+#### (b) Binned Scatterplot
+
+Der **Binned Scatterplot** ist eine weitere Alternative zum klassischen Streudiagramm, die insbesondere im Kontext der Linearitätsdiagnose oft hilfreich ist.
+
+```{r}
+#| label: binsreg
+#| fig-alt: >
+#|   Binned Scatterplots: Das mittlere politische Interesse steigt mit den
+#|   Bildungsjahren, der Zuwachs wird im oberen Bildungsbereich flacher.
+#|   x: Bildungsjahre (UV), y: mittleres politisches Interesse (AV)
+
+# Binned Scatterplot
+  # binsreg() erwartet numerische Vektoren (haven_labelled wird nicht akzeptiert)
+  # vce = "HC0" umgeht einen Fehler in neueren binsreg-Versionen (Stand Version 2.2)
+  binsreg_output <- binsreg(x   = as.numeric(ess8_ch$eduyrs),
+                            y   = as.numeric(ess8_ch$polintr_rev),
+                            vce = "HC0")
+  binsreg_output
+
+# Bin-Mittelwerte aus dem binsreg-Objekt extrahieren
+  # Die extrahierten Spalten heißen x und y (nicht mehr eduyrs und polintr_rev)
+  # [[1]] wählt die erste Ebene des Plots, hier die Bin-Punkte
+  bin_daten <- ggplot_build(binsreg_output$bins_plot)$data[[1]]
+
+# Binned Scatterplot als ggplot
+  ggplot(bin_daten, aes(x = x, y = y)) +
+    geom_point(size = 3) +
+    ylim(1, 4) +
+    theme_classic() +
+    labs(
+      title   = paste("Binned Scatterplot: Mittleres politisches Interesse",
+                      "nach Bildungsjahren"),
+      x       = "Bildungsjahre",
+      y       = "Mittleres politisches Interesse",
+      caption = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1507."
+    )
+```
+
+`binsreg()` bildet hier keine Klassen aus mehreren Werten, sondern weist zu jedem einzelnen Wert der Bildungsjahre den Mittelwert der AV aus. Der Grund: Die Bildungsjahre nehmen nur 20 verschiedene Werte an – zu wenige für die automatische Bestimmung der Bin-Anzahl. In diesem Fall verwendet `binsreg()` jeden Wert als eigenes Bin. Aus der mittelwertvergleichenden Darstellung wird deutlich, dass es sich tatsächlich um ein abgeschwächtes Interessenwachstum mit zunehmender Bildung handelt und der Zusammenhang die typische asymptotische Form annimmt.
+
+### Multigruppenanalyse
+
+Die Gruppen bilden wir ad hoc nach Verteilungskriterien und visueller Inspektion. Dass sich die Grenzwerte überlappen (9 und 14 Bildungsjahre sind jeweils in zwei Gruppen enthalten), ist kein Problem, sondern bei einer überschaubaren Anzahl diskreter Werte sogar sinnvoll.
+
+```{r}
+#| label: teildatensaetze
+
+# Drei Bildungsgruppen (Grenzwerte jeweils in beiden benachbarten Gruppen)
+  ess8_split1 <- filter(ess8_ch, eduyrs >= 3  & eduyrs <= 9)
+  ess8_split2 <- filter(ess8_ch, eduyrs >= 9  & eduyrs <= 14)
+  ess8_split3 <- filter(ess8_ch, eduyrs >= 14 & eduyrs <= 22)
+```
+
+Jetzt können wir drei separate, bildungsgruppenspezifische Regressionsmodelle berechnen, vergleichen und im Streudiagramm abbilden.
+
+```{r}
+#| label: multigruppenanalyse_modelle
+
+# Regression je Bildungsgruppe und über den gesamten Wertebereich von x
+  fit_split1 <- lm(polintr_rev ~ eduyrs, data = ess8_split1)
+  fit_split2 <- lm(polintr_rev ~ eduyrs, data = ess8_split2)
+  fit_split3 <- lm(polintr_rev ~ eduyrs, data = ess8_split3)
+  fit_gesamt <- lm(polintr_rev ~ eduyrs, data = ess8_ch)
+
+# Steigungskoeffizienten b1 nebeneinander ausgeben
+  # coef(...)[["eduyrs"]] greift den Koeffizienten der Bildungsjahre heraus
+  coefs <- c("Split 1"    = coef(fit_split1)[["eduyrs"]],
+             "Split 2"    = coef(fit_split2)[["eduyrs"]],
+             "Split 3"    = coef(fit_split3)[["eduyrs"]],
+             "Kein Split" = coef(fit_gesamt)[["eduyrs"]])
+  round(coefs, 3)
+```
+
+```{r}
+#| label: multigruppenanalyse_plot
+#| fig-alt: >
+#|   Streudiagramm mit drei Regressionsgeraden für drei Bildungsabschnitte; die
+#|   Steigung nimmt von der untersten zur obersten Gruppe ab und deutet einen
+#|   abnehmenden Interessenszuwachs für zusätzliche Bildungsjahre bei bereits hoher
+#|   Bildung an.
+#|   x: Bildungsjahre (UV), y: politisches Interesse (AV)
+
+# Streudiagramm mit drei gruppenspezifischen Regressionsgeraden
+  ggplot(ess8_ch, aes(x = eduyrs, y = polintr_rev)) +
+    geom_jitter(alpha = 0.2, size = 2) +
+    geom_smooth(method = "lm", se = FALSE, linewidth = 2,
+                color = "green", data = ess8_split1) +
+    geom_smooth(method = "lm", se = FALSE, linewidth = 2,
+                color = "red",   data = ess8_split2) +
+    geom_smooth(method = "lm", se = FALSE, linewidth = 2,
+                color = "blue",  data = ess8_split3) +
+    scale_x_continuous(breaks = seq(0, 20, 5)) +
+    scale_y_continuous(breaks = seq(0, 4, 1)) +
+    theme_bw() +
+    labs(
+      title   = "Politisches Interesse nach Bildungsjahren",
+      x       = "Bildungsjahre",
+      y       = "Politisches Interesse",
+      caption = paste("Daten: ESS8 (2016), Teilstichprobe CH, N = 1507.",
+                      "Gruppen: 3–9 (grün), 9–14 (rot), 14–22 (blau) Bildungsjahre.")
+    ) +
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(face = "italic"),
+      axis.title.x  = element_text(size = 16),
+      axis.title.y  = element_text(size = 16),
+      axis.text.x   = element_text(size = 14),
+      axis.text.y   = element_text(size = 14)
+    )
+```
+
+Die abnehmende Einflussgröße über die Wertebereiche von x validiert ebenfalls die Einschätzung eines asymptotisch verlaufenden Zusammenhangs.
+
+```{r}
+#| label: buch_abbildung_7_8
+#| eval: false
+#| echo: false
+#| fig-alt: >
+#|   Zweiteilige Abbildung nebeneinander: (a) Streudiagramm mit segmentierten
+#|   Regressionsgeraden und (b) Binned Scatterplot derselben Daten.
+#|   x: Bildungsjahre (UV), y: (mittleres) politisches Interesse (AV)
+
+####
+# Reproduktion der Buch-Abbildung (Abb. 7.8):
+# Kombinierte Darstellung von Streudiagramm mit Bereichsfits und Binned
+# Scatterplot nebeneinander mithilfe des Packages patchwork. Wird beim Rendern
+# weder ausgeführt noch angezeigt – dient nur der Reproduktion für das Buch und
+# interessierten Lesenden.
+#
+# Hinweis: benötigt zusätzlich das Package patchwork
+# (install.packages("patchwork") falls nicht vorhanden).
+####
+
+library(patchwork)
+
+# Streudiagramm mit Bereichsfits
+  scatter <- ggplot(ess8_ch, aes(x = eduyrs, y = polintr_rev)) +
+               geom_jitter(alpha = 0.15, size = 2) +
+               geom_smooth(method = "lm", se = FALSE, linewidth = 2,
+                           color = "green", data = ess8_split1) +
+               geom_smooth(method = "lm", se = FALSE, linewidth = 2,
+                           color = "red",   data = ess8_split2) +
+               geom_smooth(method = "lm", se = FALSE, linewidth = 2,
+                           color = "blue",  data = ess8_split3) +
+               scale_x_continuous(breaks = seq(0, 20, 5)) +
+               scale_y_continuous(breaks = seq(0, 4, 1)) +
+               theme_classic() +
+               labs(
+                 subtitle = "(a) Streudiagramm (mit Bereichsfits)",
+                 x        = "Bildungsjahre",
+                 y        = "(Mittleres) Politinteresse"
+               )
+
+# Binned Scatterplot
+  bins <- ggplot(bin_daten, aes(x = x, y = y)) +
+            geom_point(size = 3) +
+            ylim(1, 4) +
+            theme_classic() +
+            labs(
+              subtitle = "(b) Binned Scatterplot",
+              x        = "Bildungsjahre",
+              y        = ""
+            )
+
+# Kombination (mit patchwork)
+  kombiniert <- scatter + bins
+
+  kombiniert +
+    plot_annotation(
+      title   = "Politisches Interesse nach Bildungsjahren",
+      caption = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1507."
+    ) &
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(size = 16, face = "italic"),
+      axis.title.x  = element_text(size = 14),
+      axis.title.y  = element_text(size = 13)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb7.8.png"),
+         width = 20, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb7.8.eps"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb7.8.pdf"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## Regression mit logarithmiertem Term
+
+Wir erstellen zunächst eine neue Variable mit den logarithmierten Bildungsjahren und berechnen dann das Regressionsmodell. Da wir den Wertebereich der UV bereits auf 3 bis 22 Bildungsjahre eingeschränkt haben, müssen wir keine Nullwerte gesondert behandeln (siehe Hinweis oben).
+
+```{r}
+#| label: log_modell_manuell
+
+# Logarithmierte Bildungsjahre als neue Variable anlegen
+  # log() ist in R der Logarithmus Naturalis (ln), also der Logarithmus zur Basis e
+  ess8_ch$ln_edu <- log(ess8_ch$eduyrs)
+
+# Regression mit logarithmierter UV
+  fit_ln <- lm(polintr_rev ~ ln_edu, data = ess8_ch)
+  summary(fit_ln)
+```
+
+Die Logarithmierung können wir auch direkt im `lm()`-Befehl vornehmen. Anders als etwa beim Quadrieren mit `^` ist dafür kein `I()` nötig, da `log()` innerhalb einer Modellformel keine Sonderbedeutung hat.
+
+```{r}
+#| label: log_modell_formel
+
+# Logarithmierung direkt in der Modellformel
+  fit_ln_formel <- lm(polintr_rev ~ log(eduyrs), data = ess8_ch)
+  summary(fit_ln_formel)
+```
+
+Interpretation: Nimmt der Bildungsumfang um 1 % zu, steigt das politische Interesse im Mittel um 0,007 Skalenpunkte. Bei einer logarithmierten UV gilt dafür die Faustregel $b_1 / 100$, hier also $0{,}72 / 100$.
+
+### Graphische Darstellung der Regressionskurve
+
+```{r}
+#| label: log_regressionskurve
+#| fig-alt: >
+#|   Streudiagramm mit logarithmischer Regressionskurve, die zunächst steil ansteigt
+#|   und dann abflacht, mit der geschätzten Regressionsgleichung als Beschriftung.
+#|   x: Bildungsjahre (UV), y: politisches Interesse (AV)
+
+# Streudiagramm mit logarithmischer Näherungskurve
+  ggplot(ess8_ch, aes(x = eduyrs, y = polintr_rev)) +
+    geom_jitter(alpha = 0.1, size = 2) +
+    geom_smooth(
+      method  = "lm",
+      formula = y ~ log(x),                    # Logarithmische Kurve statt Gerade
+      xseq    = seq(1, 22, length.out = 200),  # Kurve ab x = 1 zeichnen
+      se      = FALSE,
+      color   = "black"
+    ) +
+    scale_x_continuous(breaks = seq(0, 20, 5)) +
+    annotate("text", x = 0.5, y = 2.6,   # Label mit geschätzter Regressionsgleichung
+             label    = expression(hat(y) == "0,95" + "0,72 · ln(x)"),
+             hjust    = 0,
+             size     = 6,
+             fontface = "bold") +
+    theme_bw() +
+    labs(
+      title   = "Politisches Interesse nach Bildungsjahren",
+      x       = "Bildungsjahre",
+      y       = "Politisches Interesse",
+      caption = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1507."
+    ) +
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(face = "italic"),
+      axis.title.x  = element_text(size = 16),
+      axis.title.y  = element_text(size = 16),
+      axis.text.x   = element_text(size = 14),
+      axis.text.y   = element_text(size = 14)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb7.9.png"),
+         width = 20, height = 14, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb7.9.eps"),
+         width = 20, height = 14, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb7.9.pdf"),
+         width = 20, height = 14, units = "cm",
+         device = cairo_pdf)
+```
+
+### Vorhersagen mit `ggpredict()`
+
+Verwenden wir nun den `ggpredict()`-Befehl, so erhalten wir eine Reihe angeforderter (zur graphischen Darstellung der Vorhersagefunktion in der Abbildung korrespondierender) Vorhersagewerte.
+
+::: {.callout-warning}
+Vorhersagen für bestimmte Bildungsjahre liefert `ggpredict()` nur für `fit_ln_formel`, bei dem die Logarithmierung in der Modellformel steht. Im Modell `fit_ln` kennt R nur die bereits logarithmierte Variable `ln_edu` und könnte Vorhersagen lediglich für Werte auf der Log-Skala ausgeben.
+:::
+
+```{r}
+#| label: vorhersagen_ggpredict
+
+# Vorhersagen für ausgewählte Bildungsjahre
+  ggpredict(fit_ln_formel, terms = "eduyrs[5, 10, 15, 20]")
+
+# Standardabweichung der AV zur Einordnung der Effektgrößen
+  sd(ess8_ch$polintr_rev, na.rm = TRUE)
+```
+
+Aus diesen lässt sich eine aussagekräftige Charakterisierung des Bildungseinflusses ableiten: So sagt der logarithmische Regressionsfit zwischen Personen mit 5 und 10 Bildungsjahren einen mittleren Unterschied im politischen Interesse von einem halben Skalenpunkt (also etwas mehr als einer halben Standardabweichung) voraus. Für denselben Sprung des politischen Interesses braucht es im Folgenden dann 10 weitere Bildungsjahre: Zwischen Personen mit 10 und 20 Bildungsjahren wird wiederum ein Unterschied im politischen Interesse von 0,5 Skalenpunkten vorhergesagt. Insgesamt sind die bildungsspezifischen Unterschiede im politischen Interesse über die gesamte zentrale Bildungsspanne also beachtlich: Sie betragen mehr als eine Standardabweichung. Unterhalb des Bildungsmedians sind die Auswirkungen zusätzlicher Bildungsinvestitionen jedoch deutlich stärker ausgeprägt als in der oberen Hälfte der Bildungsverteilung.
+
+
+## Referenzen {.unnumbered}
+
+::: {#refs}
+:::

@@ -1,0 +1,353 @@
+---
+title: "Abbildungen mit weiteren Datensätzen"
+author: "Marco Giesselmann"
+lang: de
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    code-copy: true
+    theme: cosmo
+    number-sections: true
+    fig-width: 8
+    fig-height: 5
+    include-in-header:
+      text: |
+        <style>
+        pre code { font-size: 0.85em; }
+        </style>
+execute:
+  warning: false
+  message: false
+nocite: |
+    @wickham2016, @R-ggplot2, @R-dplyr, @R-haven, @R-patchwork, @R-here, @R-base
+editor: source
+---
+
+```{r setup}
+#| include: false
+
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+**Hier sind die Codes zu denjenigen Abbildungen des Bandes „Bivariate Regression und Korrelation“ der Reihe „Quantitative Sozialforschung“ (Springer VS) gesammelt, die auf Datensätzen beruhen, welche nicht Teil der ausführlichen Praxisbeispiele des Buches sind: kantonale Indikatoren des Bundesamts für Statistik und altersbezogene Mittelwerte der Lebenszufriedenheit aus mehreren ESS-Wellen. Beide Datensätze dienen der Illustration von verschiedenen Zusammenhangsformen.**
+
+
+## Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages
+
+```{r}
+#| label: packages
+#| results: hide
+
+# Noch nicht installierte Packages ermitteln und installieren
+  packages     <- c("haven", "dplyr", "ggplot2", "here", "patchwork")
+  packages_neu <- packages[!packages %in% installed.packages()[, "Package"]]
+  if (length(packages_neu) > 0) install.packages(packages_neu)
+
+# Packages aktivieren
+  library(haven)     # Datenintegration   (Wickham et al., 2025)
+  library(dplyr)     # Datenmanagement    (Wickham, François et al., 2026)
+  library(ggplot2)   # Visualisierungen   (Wickham, 2016)
+  library(here)      # Dateipfade         (Müller, 2025)
+  library(patchwork) # Grafiken anordnen  (Pedersen, 2025)
+```
+
+Verwendet werden drei Datensätze, die alle im Unterordner `Daten` des Projektordners liegen:
+
+- `kursdaten.dta`: die Kursbefragung, die auch den beiden Kursdaten-Praxisbeispielen zugrunde liegt
+- `kantone.rds`: kantonale Indikatoren des Bundesamts für Statistik (2019) – unter anderem AusländerInnenanteil (`einw_mig`), Straftaten je 1000 Einwohnende (`stgb`) und Bevölkerungsdichte (`einw_km`), mit dem Kantonskürzel (`kanton`) als ID
+- `lifesat_alter.rds`: altersbezogene Mittelwerte der Lebenszufriedenheit auf Makro-Ebene aus den ESS-Wellen 2004–2016, mit den Variablen `Age` und `lifesat`
+
+```{r}
+#| label: daten_einlesen
+#| results: hide
+
+# Daten einlesen
+  kursdaten <- read_dta(here("Daten", "kursdaten.dta"))
+  kantone   <- readRDS(here("Daten", "kantone.rds"))
+  lifesat   <- readRDS(here("Daten", "lifesat_alter.rds"))
+
+# Fälle ohne gültige Werte in den verwendeten Variablen sowie
+# die Fälle auf Länderebene (Schweiz und Fürstentum Liechtenstein)
+# ausschließen
+  kantone <- filter(kantone, !is.na(einw_mig), !is.na(stgb),
+                    !kanton %in% c("Schweiz", "FL"))
+```
+
+
+## Drei empirische Zusammenhänge im Vergleich
+
+Die Abbildung stellt drei empirische Zusammenhänge nebeneinander, die sich in Richtung und Stärke deutlich unterscheiden: die politische Position nach Alter (Kursdaten), die Kriminalitätsrate nach AusländerInnenanteil (Kantone) und die Lebenszufriedenheit nach Alter (ESS). Die Koeffizienten in den Beschriftungen stammen aus den Regressionen, die hier geschätzt werden:
+
+```{r}
+#| label: panel_modelle
+
+# Die Regressionen für die Koeffizienten dieser
+# drei empirischen Zusammenhänge schätzen
+  fit_lire    <- lm(lire ~ alter,    data = kursdaten)
+  fit_stgb    <- lm(stgb ~ einw_mig, data = kantone)
+  fit_lifesat <- lm(lifesat ~ Age,   data = lifesat)
+
+  coef(fit_lire)[2]
+  coef(fit_stgb)[2]
+  coef(fit_lifesat)[2]
+```
+
+```{r}
+#| label: panel_grafik
+#| fig-width: 11
+#| fig-height: 4
+#| fig-alt: >
+#|   Dreiteilige Abbildung nebeneinander: (a) politische Position nach Alter, (b)
+#|   Kriminalitätsrate nach AusländerInnenanteil der Kantone und (c) Lebenszufriedenheit
+#|   nach Alter, jeweils mit Regressionsgerade.
+#|   x: Alter bzw. AusländerInnenquote, y: Links/Rechts-Position, Kriminalitätsrate
+#|   bzw. Lebenszufriedenheit
+
+# (a) Politische Position nach Alter (Kursdaten)
+  panel_lire <- ggplot(kursdaten, aes(x = alter, y = lire)) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", se = FALSE) +
+    scale_x_continuous(breaks = seq(20, 30, 2)) +
+    scale_y_continuous(breaks = seq(0, 60, 10)) +
+    annotate("text", x = 25, y = 32, hjust = 0, size = 5, color = "#3366FF",
+             label = expression(b[1] == "1,5")) +
+    theme_bw() +
+    labs(
+      title    = "(a) Politische Position nach Alter",
+      subtitle = "Kursdaten, 0 = „ganz links“, 100 = „ganz rechts“",
+      x        = "Alter",
+      y        = "Links/Rechts-Position"
+    )
+
+# (b) Kriminalitätsrate nach AusländerInnenanteil (Kantone)
+  panel_stgb <- ggplot(kantone, aes(x = einw_mig, y = stgb)) +
+    geom_point(size = 3) +
+    # Kantonskürzel neben die Punkte schreiben
+    geom_text(aes(label = kanton), size = 3, hjust = -0.4, vjust = 0) +
+    geom_smooth(method = "lm", se = FALSE) +
+    scale_x_continuous(limits = c(NA, 41)) +  # Platz für die Beschriftung rechts
+    annotate("text", x = 30, y = 85, hjust = 0, size = 5, color = "#3366FF",
+             label = expression(b[1] == "2,4")) +
+    theme_bw() +
+    labs(
+      title    = "(b) Kriminalität nach Migration",
+      subtitle = "Schweizer Kantone, BFS (2019)",
+      x        = "AusländerInnen in Prozent",
+      y        = "Straftaten je 1000 Einwohnende"
+    )
+
+# (c) Lebenszufriedenheit nach Alter (ESS, altersbezogene Mittelwerte)
+  panel_lifesat <- ggplot(lifesat, aes(x = Age, y = lifesat)) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", se = FALSE) +
+    annotate("text", x = 45, y = 7.85, hjust = 0, size = 5, color = "#3366FF",
+             label = expression(b[1] == -"0,004")) +
+    theme_bw() +
+    labs(
+      title    = "(c) Lebenszufriedenheit nach Alter",
+      subtitle = "ESS 2004–2016, altersbezogene Mittelwerte",
+      x        = "Alter",
+      y        = "Lebenszufriedenheit"
+    )
+
+# Die drei Teilgrafiken nebeneinander (mit patchwork)
+  panel_lire +
+  panel_stgb +
+  panel_lifesat &
+    theme(
+      plot.title    = element_text(size = 15),
+      plot.subtitle = element_text(face = "italic"),
+      axis.title    = element_text(size = 12),
+      axis.text     = element_text(size = 12)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb7.1.png"),
+         width = 29, height = 10, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb7.1.eps"),
+         width = 29, height = 10, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb7.1.pdf"),
+         width = 29, height = 10, units = "cm",
+         device = cairo_pdf)
+```
+
+
+## AusländerInnenanteil und Kriminalitätsrate in den Kantonen
+
+Dieses Beispiel dient im Buch der Motivation kausaler Fragestellungen: Zwischen dem AusländerInnenanteil und der Kriminalitätsrate der Kantone besteht ein deutlicher statistischer Zusammenhang, der inhaltlich jedoch nicht ohne Weiteres kausal gedeutet werden kann. Die Bevölkerungsdichte, die mit beiden Merkmalen zusammenhängt, wird in der farbigen Variante der Abbildung zusätzlich über die Farbe der Punkte dargestellt.
+
+```{r}
+#| label: kantone_grafik
+#| fig-width: 9
+#| fig-height: 5.5
+#| fig-alt: >
+#|   Streudiagramm der Straftaten je 1000 Einwohnende nach AusländerInnenanteil
+#|   der Kantone, mit Kantonskürzeln an den Punkten und ansteigender
+#|   Regressionsgerade.
+#|   x: AusländerInnen in Prozent (UV), y: Straftaten je 1000 Einwohnende (AV)
+
+# Funktion für die Abbildung; farbskala unterscheidet die beiden Varianten
+  kantonsplot <- function(farbskala) {
+    ggplot(kantone, aes(x = einw_mig, y = stgb)) +
+      geom_point(aes(color = einw_km), size = 5) +
+      # Kantonskürzel neben die Punkte schreiben
+      geom_text(aes(label = kanton), size = 3, hjust = -0.3, vjust = 0) +
+      geom_smooth(method = "lm", se = FALSE, linewidth = 1.2, color = "grey50") +
+      # Position und Winkel der Beschriftung sind von Hand an die Punktwolke
+      # angepasst und müssen nach dem Einlesen der echten Daten geprüft werden
+      annotate("text", x = 35, y = 78.7, hjust = 0, angle = 23,
+               size = 6, color = "grey40",
+               label = expression(b[1] == "2,4")) +
+      farbskala +
+      theme_bw() +
+      labs(
+        title   = paste("AusländerInnenquote und Kriminalitätsrate",
+                        "in Schweizer Kantonen (2019)"),
+        x       = "AusländerInnen in Prozent",
+        y       = "Straftaten je 1000 Einwohnende",
+        color   = "Einwohnende/km²",
+        caption = "Daten: Kantonale Indikatoren des Bundesamts für Statistik (2019)."
+      ) +
+      theme(
+        plot.title = element_text(size = 13),
+        axis.title = element_text(size = 12),
+        axis.text  = element_text(size = 12)
+      )
+  }
+
+# Variante ohne Farben (alle Punkte grau, Legende ausgeblendet)
+  kantonsplot(list(scale_color_gradient(low = "grey60", high = "grey60"),
+                   guides(color = "none")))
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb5.2_sw.png"),
+         width = 20, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb5.2_sw.eps"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb5.2_sw.pdf"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+In der farbigen Variante steht ein kräftigeres Rot für eine höhere Bevölkerungsdichte. Die Werte reichen von rund 20 bis 5300 Einwohnenden je Quadratkilometer.
+
+```{r}
+#| label: kantone_grafik_farbe
+#| fig-width: 9
+#| fig-height: 5.5
+#| fig-alt: >
+#|   Dieselbe Kantonsgrafik, wobei die Farbe der Punkte zusätzlich die
+#|   Bevölkerungsdichte des Kantons anzeigt.
+#|   x: AusländerInnen in Prozent (UV), y: Straftaten je 1000 Einwohnende (AV),
+#|   Farbe: Bevölkerungsdichte
+
+# Variante mit Farben (Bevölkerungsdichte als Farbverlauf)
+  kantonsplot(scale_color_gradientn(
+    colors = c("yellow", "orange", "red", "darkred"),
+    values = c(0, 0.1, 0.2, 1),     # Lage der Farbstützpunkte im Wertebereich
+    limits = c(20, 5300)
+  ))
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb5.2.png"),
+         width = 20, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb5.2.eps"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb5.2.pdf"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+```{r}
+#| label: kantone_regressionen
+
+# Kriminalitätsrate nach AusländerInnenanteil
+  summary(fit_stgb)
+
+# Zum Vergleich: Kriminalitätsrate nach Bevölkerungsdichte
+  fit_dichte <- lm(stgb ~ einw_km, data = kantone)
+  summary(fit_dichte)
+
+# Zusammenhang der beiden Merkmale untereinander
+  cor(kantone$einw_mig, kantone$einw_km)
+```
+
+Beide Merkmale hängen mit der Kriminalitätsrate zusammen, und sie hängen auch untereinander zusammen: Kantone mit hoher Bevölkerungsdichte weisen zugleich einen höheren AusländerInnenanteil auf. Der bivariate Koeffizient des AusländerInnenanteils bildet also nicht den Effekt der Zuwanderung ab, sondern eine Mischung aus mehreren Einflüssen – ein Beispiel für die Grenzen bivariater Analysen, die im Buch zur Motivation der multivariaten Regression dient.
+
+
+## Lebenszufriedenheit nach Alter
+
+Die altersbezogenen Mittelwerte der Lebenszufriedenheit zeigen, dass ein linearer Fit die Form eines Zusammenhangs verdecken kann: Über die gesamte Altersspanne ist die Steigung mit −0,004 sehr klein, in den beiden Lebenshälften dagegen deutlich größer und mit entgegengesetztem Vorzeichen. Die Lebenszufriedenheit sinkt bis zur Lebensmitte und steigt danach wieder an, der Verlauf ist also U-förmig. Das ist das Spiegelbild zum umgekehrt U-förmigen Befund aus dem Praxisbeispiel zu Alter und Klimaverantwortung.
+
+```{r}
+#| label: lifesat_grafik
+#| fig-alt: >
+#|   Streudiagramm der altersbezogenen mittleren Lebenszufriedenheit nach Alter mit
+#|   linearer Regressionsgerade, die den nicht-linearen Verlauf der Punkte nur grob
+#|   trifft.
+#|   x: Alter (UV), y: mittlere Lebenszufriedenheit (AV)
+
+# Streudiagramm mit linearer Regressionsgerade
+  ggplot(lifesat, aes(x = Age, y = lifesat)) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", se = FALSE) +
+    theme_bw() +
+    labs(
+      title   = "Lebenszufriedenheit nach Alter",
+      x       = "Alter",
+      y       = "Lebenszufriedenheit",
+      caption = "Daten: ESS 2004–2016, altersbezogene Mittelwerte."
+    )
+```
+
+```{r}
+#| label: lifesat_modelle
+
+# Lineares Modell über die gesamte Altersspanne
+  summary(fit_lifesat)
+
+# Multigruppenanalyse: Altersspanne am Median teilen
+  alter_median <- median(lifesat$Age)
+
+  lifesat_split1 <- filter(lifesat, Age <= alter_median)  # erste Lebenshälfte
+  lifesat_split2 <- filter(lifesat, Age >= alter_median)  # zweite Lebenshälfte
+
+  coef(lm(lifesat ~ Age, data = lifesat_split1))[2]
+  coef(lm(lifesat ~ Age, data = lifesat_split2))[2]
+```
+
+```{r}
+#| label: lifesat_quadratisch
+#| fig-alt: >
+#|   Dasselbe Streudiagramm mit quadratischer Näherungskurve, die dem U-förmigen
+#|   Verlauf der Punkte folgt.
+#|   x: Alter (UV), y: mittlere Lebenszufriedenheit (AV)
+
+# Quadratisches Modell: Alter und Alter² als Terme
+  fit_lifesat_sqr <- lm(lifesat ~ Age + I(Age^2), data = lifesat)
+  summary(fit_lifesat_sqr)
+
+# Streudiagramm mit quadratischer Näherungskurve
+  ggplot(lifesat, aes(x = Age, y = lifesat)) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE) +
+    theme_bw() +
+    labs(
+      title   = "Lebenszufriedenheit nach Alter",
+      x       = "Alter",
+      y       = "Lebenszufriedenheit",
+      caption = "Daten: ESS 2004–2016, altersbezogene Mittelwerte."
+    )
+```
+
+
+## Referenzen {.unnumbered}
+
+::: {#refs}
+:::

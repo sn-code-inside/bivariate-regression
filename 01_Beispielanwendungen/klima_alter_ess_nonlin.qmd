@@ -1,0 +1,702 @@
+---
+title: "Quadratische Regression: Alter und Klimaverantwortung"
+author: "Marco Giesselmann"
+lang: de
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    code-copy: true
+    theme: cosmo
+    number-sections: true
+    fig-width: 8
+    fig-height: 5
+    include-in-header:
+      text: |
+        <style>
+        pre code { font-size: 0.85em; }
+        </style>
+execute:
+  warning: false
+  message: false
+nocite: |
+    @wickham2016, @R-ggplot2, @R-dplyr, @R-patchwork, @R-here, @R-binsreg, @ggeffects2018, @R-ggeffects, @R-haven, @R-base, @ess8
+editor: source
+---
+
+```{r setup}
+#| include: false
+
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+**In der Regressionsanalyse untersuchen wir den Zusammenhang zweier metrischer Variablen. Während die Regressionsgerade ein lineares Analyseinstrument ist, sind die damit beschriebenen Zusammenhänge nicht notwendigerweise linear. Das stellt nicht zwingend ein Problem dar, da die Interpretation des Regressionskoeffizienten als „durchschnittlicher Effekt“ in den meisten Fällen trotzdem Sinn ergibt. Insbesondere bei starken Abweichungen von der Linearität sind allerdings analytische Modifikationen der Regressionsanalyse geboten, die auf die Modellierung der Nicht-Linearität ausgerichtet sind. Und auch geringgradige Linearitätsabweichungen motivieren Forschende gelegentlich dazu, nach analytischen Alternativen zur Standardregression zu suchen. Als Teil der Dateninspektion bzw. -exploration sollte bei analytischem Interesse an zwei metrischen Variablen immer auch die Form des Zusammenhangs – bzw. der Grad an Linearitätsabweichung – überprüft werden.**
+
+**Im Folgenden beschäftigen wir uns mit dem Zusammenhang zwischen dem *Lebensalter* und der *Klimaverantwortung* in der Schweizer Bevölkerung. Wir fragen uns, welche Form dieser Zusammenhang hat.**
+
+
+## Vorbereitung: Einlesen der Daten und Aktivieren der nötigen Packages
+
+```{r}
+#| label: packages
+#| results: hide
+
+# Noch nicht installierte Packages ermitteln und installieren
+  # %in% prüft für jedes Element, ob es in der zweiten Liste vorkommt;
+  # ! kehrt das Ergebnis um (zu: nicht vorkommt)
+  packages     <- c("haven", "dplyr", "ggplot2", "here", "binsreg", "ggeffects")
+  packages_neu <- packages[!packages %in% installed.packages()[, "Package"]]
+  if (length(packages_neu) > 0) install.packages(packages_neu)
+
+# Packages aktivieren
+  library(haven)     # Datenintegration         (Wickham et al., 2025)
+  library(dplyr)     # Datenmanagement          (Wickham, François et al., 2026)
+  library(ggplot2)   # Visualisierungen         (Wickham, 2016)
+  library(here)      # Dateipfade               (Müller, 2025)
+  library(binsreg)   # Binned Scatterplots      (Cattaneo et al., 2026)
+  library(ggeffects) # Vorhersagen aus Modellen (Lüdecke, 2018)
+```
+
+Die Daten liegen im Unterordner `Daten` des Projektordners. Den Pfad dorthin setzen wir mit `here()` aus dem gleichnamigen Package zusammen: `here("Daten", "ESS8e02_3.dta")` erzeugt auf jedem Betriebssystem den korrekten Pfad, ein `setwd()` mit einem absoluten Pfad wird damit überflüssig. Ausgangspunkt ist dabei immer der Projektordner, also der Ordner, in dem die `.Rproj`-Datei liegt.
+
+```{r}
+#| label: daten_einlesen
+#| results: hide
+
+# Daten einlesen
+  ess8 <- read_dta(here("Daten", "ESS8e02_3.dta"))
+```
+
+
+::: {.callout-note}
+Achtung: Die hier vorgestellte Routine ist auf einen Ausgangsdatensatz im Stata-Format ausgerichtet. Wenn Sie die Befehle direkt übertragen wollen, müssen Sie sicherstellen, dass Sie die entsprechende Version heruntergeladen und lokal (im Daten-Ordner) gespeichert haben.
+Der Datensatz kann kostenlos auf [ess.sikt.no](https://ess.sikt.no/) im Stata-Format bezogen werden.
+:::
+
+
+## Datenaufbereitung und univariate Inspektion
+
+### Auswahl der Teilstichprobe
+
+Wir führen die Analyse auf Basis der **Schweizer Teilstichprobe** durch. Mit `filter()` aus dem Package `dplyr` behalten wir nur diejenigen Zeilen (also Merkmalsträger), für die `cntry == "CH"` gilt, wobei `==` der Vergleichsoperator ist.
+
+```{r}
+#| label: teilstichprobe
+
+# Schweizer Teilstichprobe
+  ess8_ch <- filter(ess8, cntry == "CH")
+  dim(ess8_ch)
+```
+
+`dim()` gibt die Dimensionen des Datensatzes an: Unser Datensatz reduziert sich also auf **1525 Zeilen (Merkmalsträger)** in 535 Variablen.
+
+### Auswahl der Merkmale
+
+Auf Grundlage des
+[ESS8-Codebooks](https://stessrelpubprodwe.blob.core.windows.net/data/round8/survey/ESS8_appendix_a7_e01_1.pdf) bzw. der [Online-Dokumentation des ESS8](https://ess.sikt.no/en/study/f8e11f55-0c14-4ab3-abde-96d3f14d3c76/) identifizieren wir die für unsere Analyse relevanten Variablen **`agea`** und **`ccrdprs`**.
+
+Mit `select()` behalten wir nur diese beiden Variablen (plus die ID `idno` als Referenz) und weisen ihnen prägnantere Namen zu. Statt in einem zusätzlichen Schritt mit dem `rename()`-Befehl können wir dies direkt im Rahmen des `select()`-Befehls erledigen.
+
+```{r}
+#| label: variablenauswahl
+
+# Variablen auswählen und umbenennen
+  ess8_ch <- select(ess8_ch,
+                    identifier = idno,
+                    alter      = agea,
+                    klima_ver  = ccrdprs)
+```
+
+### Inspektion der Variablen
+
+In unseren Analysen arbeiten wir mit den Variablen `alter` und `klima_ver` (ursprünglich `agea` und `ccrdprs`). Wir können entweder im Codebook nachschauen, was diese Variablen messen, oder uns über den `attributes()`-Befehl einen raschen Überblick verschaffen.
+
+```{r}
+#| label: attribute
+
+# Attribute beider Analysevariablen
+  attributes(ess8_ch$alter)
+  attributes(ess8_ch$klima_ver)
+```
+
+::: {.callout-tip}
+Eine kompaktere Übersicht über alle Variablen eines Datensatzes samt Labels und Ausprägungen liefert der `look_for()`-Befehl aus dem Package [`labelled`](https://larmarange.github.io/labelled/) [@R-labelled].
+:::
+
+Durch das Zeichen `$` greift R auf eine bestimmte Variable (Spalte) innerhalb eines Datensatzes zu: `ess8_ch$alter` bedeutet „die Variable `alter` des Datensatzes `ess8_ch`“.
+
+Wir stellen fest:
+
+- **`alter`** misst das Alter in Jahren.
+- **`klima_ver`** misst auf einer 11er-Skala, wie stark sich eine Person dafür verantwortlich fühlt, zur Reduktion des Klimawandels beizutragen. Dabei bedeutet 0 = „gar nicht“ und 10 = „sehr stark“. Folglich entsprechen zunehmende Werte größerer Zustimmung, sprich die Variable ist positiv gepolt.
+- Wir sehen zusätzlich, dass bei beiden Merkmalen ungültige und fehlende Werte korrekt als **`NA`** kodiert sind.
+
+### Univariate Statistik
+
+Die univariate Statistik ist ein wichtiger vorbereitender Schritt der analytischen Inspektion und Aufbereitung eines Zusammenhangs. Sie prüft die korrekte Kodierung und plausible Verteilung der beteiligten Variablen und hilft bei der Einschätzung von Effektgrößen sowie der Organisation der Skalen in den graphischen Darstellungen.
+
+```{r}
+#| label: univariate_statistik
+
+# Übersicht über alle Variablen
+  summary(ess8_ch)
+```
+
+Die Standardabweichung berechnet `summary()` nicht, daher berechnen wir sie separat mit `sd()` für beide Variablen. Das Argument `na.rm = TRUE` weist R an, fehlende Werte vor der Berechnung zu entfernen, da `sd()` ansonsten bei Vorhandensein von `NAs` selbst `NA` zurückgeben würde.
+
+```{r}
+#| label: standardabweichungen
+
+# Standardabweichungen beider Analysevariablen
+  sd(ess8_ch$alter,     na.rm = TRUE)
+  sd(ess8_ch$klima_ver, na.rm = TRUE)
+```
+
+Im Durchschnitt haben die Befragten in der Stichprobe ein Alter von 47,83 Jahren mit einer Standardabweichung von 18,78 Jahren und eine Klimaverantwortung von 6,86 mit einer Standardabweichung von 2,24. Aus der `summary()`-Ausgabe lesen wir zudem die Anzahl fehlender Werte beider Variablen ab: 6 Personen haben keine gültige Altersangabe und 39 Personen haben einen fehlenden Wert bei der Klimaverantwortung.
+
+```{r}
+#| label: herausfallende_faelle
+
+# Summe der Fälle mit mindestens einem fehlenden Wert
+  # Die eckigen Klammern wählen die beiden Spalten aus (vor dem Komma für Zeilen);
+  # complete.cases() prüft sie zeilenweise auf Vollständigkeit;
+  # ! kehrt das Ergebnis um
+  sum(!complete.cases(ess8_ch[, c("alter", "klima_ver")]))
+```
+
+
+Dies zeigt, dass es sich insgesamt um 43 verschiedene Personen mit mindestens einem fehlenden Wert handelt. Die Differenz zur Summe beider Einzelangaben (6 + 39 = 45) zeigt, dass zwei Personen bei beiden Variablen keine gültige Angabe gemacht haben und daher nur einmal gezählt werden. Diese 43 Personen fallen aus den entsprechenden bivariaten Analysen heraus.
+
+
+## Linearitätsdiagnose
+
+### Visuelle Inspektion
+
+#### (a) Streudiagramm
+
+Wir möchten zur Inspektion den Zusammenhang aussagekräftig visualisieren und starten mit einem einfachen Streudiagramm. Grafiken erstellen wir mit dem Package `ggplot2`: Wir definieren zunächst die Datenbasis und das *Aesthetic Mapping* (Zuordnung der Variablen zu den Achsen), und fügen dann schrittweise *Geometrien* (Punkte, Linien) sowie weitere Ebenen (Skalen, Beschriftungen, etc.) mit `+` hinzu.
+
+```{r}
+#| label: streudiagramm_basis
+#| fig-alt: >
+#|   Streudiagramm der Klimaverantwortung nach Alter; die Punkte bilden ein dichtes
+#|   Raster ohne erkennbaren linearen Trend. Da beides diskrete Variablen sind, liegen
+#|   viele Punkte übereinander (Overplotting).
+#|   x: Alter (UV), y: Klimaverantwortung (AV)
+
+# Streudiagramm
+  ggplot(ess8_ch, aes(x = alter, y = klima_ver)) +  # Datenauswahl und Achsenzuordnung
+    geom_point() +                                  # Punkt für jede Beobachtung
+    scale_x_continuous(breaks = seq(15, 100, 5)) +  # x-Achse: Beschriftung alle 5 Jahre
+    scale_y_continuous(breaks = seq(0, 10, 1)) +    # y-Achse: Beschriftung je Einheit
+    theme_classic() +                               # Design: u. a. ohne Gitterlinien
+    labs(
+      title    = "Klimaverantwortung nach Alter",
+      subtitle = paste("Ich fühle mich gar nicht (0) – sehr stark (10)",
+                       "verantwortlich dafür, den Klimawandel zu reduzieren"),
+      x        = "Alter",
+      y        = "Klimaverantwortung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1482."
+    )
+```
+
+Das Streudiagramm hat aufgrund von **Overplotting** (viele Merkmalsträger mit identischen oder sehr ähnlichen Wertekombinationen liegen übereinander) keine Aussagekraft. Wir modifizieren die Darstellung daher mit zwei üblichen Tricks: `geom_jitter()` fügt jedem Punkt eine kleine zufällige Abweichung hinzu, sodass sich überlappende Punkte trennen; der Parameter `alpha` bestimmt die Transparenz der Punkte, wodurch Bereiche mit vielen Datenpunkten als dunklere Wolken und seltene Wertekombinationen als einzelne blasse Punkte sichtbar werden. Zusätzlich binden wir mit `geom_smooth(method = "lm")` eine lineare Regressionsgerade ein.
+
+```{r}
+#| label: streudiagramm_jitter
+#| fig-alt: >
+#|   Streudiagramm mit Jitter und halbtransparenten Punkten; die Punktwolke liegt über
+#|   alle Altersjahre hinweg auf ähnlicher Höhe. Die darübergelegte Regressionsgerade
+#|   ist fast perfekt horizontal.
+#|   x: Alter (UV), y: Klimaverantwortung (AV)
+
+# Streudiagramm mit Jitter und Regressionsgerade
+  ggplot(ess8_ch, aes(x = alter, y = klima_ver)) +
+    geom_jitter(alpha = 0.2, size = 2) +                     # Jitter und Transparenz
+    geom_smooth(method = "lm", se = FALSE, color = "red") +  # Regressionsgerade
+    scale_x_continuous(breaks = seq(15, 100, 5)) +
+    scale_y_continuous(breaks = seq(0, 10, 1)) +
+    theme_classic() +
+    labs(
+      title    = "Klimaverantwortung nach Alter",
+      subtitle = paste("Ich fühle mich gar nicht (0) – sehr stark (10)",
+                       "verantwortlich dafür, den Klimawandel zu reduzieren"),
+      x        = "Alter",
+      y        = "Klimaverantwortung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1482."
+    )
+```
+
+Die Verteilung der Punkte lässt keinen eindeutigen Zusammenhang erkennen. Die horizontal verlaufende Regressionsgerade zeigt an, dass die durchschnittliche Steigung der Klimaverantwortung mit zunehmendem Alter näherungsweise null ist (vgl. `lm(klima_ver ~ alter, data = ess8_ch)`). Dass sich hinter diesem Koeffizienten ein nicht-linearer bzw. parabolischer Zusammenhang verbirgt, liegt aufgrund des visuellen Befundes zwar nicht unbedingt nah, kann aber auch nicht ausgeschlossen werden.
+
+#### (b) Binned Scatterplot
+
+Der **Binned Scatterplot** ist eine weitere Alternative zum klassischen Streudiagramm, die insbesondere im Kontext der Linearitätsdiagnose oft hilfreich ist. Wir nutzen dazu das Package `binsreg`. Da `binsreg` jedoch keine `haven_labelled`-Variablen (Stata-Import) akzeptiert, konvertieren wir die Variablen `alter` und `klima_ver` explizit in numerische Variablen.
+
+```{r}
+#| label: binsreg_basis
+#| fig-alt: >
+#|   Binned Scatterplot der Funktion binsreg(): je Altersgruppe ein Punkt für die
+#|   mittlere Klimaverantwortung. Der Verlauf beschreibt grob eine umgekehrte Parabel.
+#|   x: Alter (UV), y: Mittlere Klimaverantwortung (AV)
+
+# Binned Scatterplot
+  # binsreg() erwartet numerische Vektoren und keine aes()-Zuordnung
+  binsreg(x = as.numeric(ess8_ch$alter),      # Alter auf die x-Achse und...
+          y = as.numeric(ess8_ch$klima_ver))  # ...Klimaverantwortung auf die y-Achse
+```
+
+Die Datenpunkte repräsentieren hier nicht mehr einzelne Personen, sondern **altersgruppenspezifische Mittelwerte**. Der Befehl `binsreg()` bildet im Hintergrund zunächst **gleich große Gruppen von Einheiten auf Basis der UV**. Hier sind es die Altersgruppen 15–21, 22–27, 28–33, …, 75–94. Dabei variiert die Breite der Klassenintervalle je nach Belegungsdichte im jeweiligen Altersspektrum. Damit stellt der Befehl sicher, dass eine sinnvolle Anzahl an Gruppen mit **annähernd identischer Gruppengröße** gebildet wird. Da die Altersvariable eine relativ gleichmäßige Verteilung aufweist, sind hier die gleich großen Klassen auch etwa gleich breit und folglich die Punktabstände relativ konstant bzw. gleichmäßig. Der Default zur Anzahl an Gruppen bzw. *Bins* kann durch zusätzliche Argumente (siehe Dokumentation zum Befehl) modifiziert werden.
+
+Die einzelnen Punkte repräsentieren nun die Mittelwerte der AV innerhalb der jeweiligen Altersgruppen. Unter den 15- bis 21-Jährigen liegt der Mittelwert der Klimaverantwortung demnach bei etwa 6,5, unter den 41- bis 46-Jährigen bei etwa 7,2 usw. Durch die starke Verdichtung der Dateninformation und die damit verbundene Einebnung der Streuung der AV kristallisiert sich auf Basis dieses geplotteten Mittelwertvergleichs nun doch **relativ eindeutig ein umgekehrt U-förmiger Verlauf** heraus.
+
+Die Schwächen des `binsreg`-Befehls sind einerseits die **unflexible Variablenverarbeitung** (beide Variablen mussten, da sie `haven_labelled` waren, explizit als `numeric` definiert werden, obgleich sie schon entsprechend angelegt waren), die **erzwungene und etwas zu starke Verengung der y-Achse**, die den Verlauf überdramatisiert darstellt, sowie – damit verbunden – die **beschränkten Möglichkeiten zur graphischen Aufbereitung und Annotation**. So gibt es z. B. keine Möglichkeit, direkt einen Titel hinzuzufügen. Für eine flexiblere Darstellung müssen wir zunächst ein `ggplot`-Objekt auf Basis des `binsreg`-Objektes kreieren:
+
+```{r}
+#| label: binsreg_save
+#| echo: false
+#| results: hide
+#| fig-show: hide
+
+# binsreg-Objekt speichern (Ausgabe und Grafik werden hier unterdrückt)
+  binsreg_output <- binsreg(x = as.numeric(ess8_ch$alter),
+                            y = as.numeric(ess8_ch$klima_ver))
+```
+
+```{r}
+#| label: binsreg_ggplot
+#| fig-alt: >
+#|   Binned Scatterplot mittels ggplot2 mit umgekehrt U-förmigem Verlauf: Die mittlere
+#|   Klimaverantwortung steigt bis etwa 50 Jahre und fällt danach wieder.
+#|   x: Alter gruppiert (UV), y: Mittlere Klimaverantwortung (AV)
+
+# Bin-Mittelwerte aus dem binsreg-Objekt extrahieren
+  # Die extrahierten Spalten heißen x und y (nicht mehr alter und klima_ver)
+  # [[1]] wählt die erste Ebene des Plots, hier die Bin-Punkte
+  bin_daten <- ggplot_build(binsreg_output$bins_plot)$data[[1]]
+
+# Binned Scatterplot als ggplot
+  ggplot(bin_daten, aes(x = x, y = y)) +
+    geom_point(size = 3) +
+    ylim(5, 8) +   # y-Achse bewusst auf [5; 8] verengt
+    theme_classic() +
+    labs(
+      title   = "Binned Scatterplot: Mittlere Klimaverantwortung nach Altersgruppen",
+      x       = "Alter (gruppiert)",
+      y       = "Mittlere Klimaverantwortung",
+      caption = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1482."
+    )
+```
+
+### Residuenplot
+
+Eine weitere typische Möglichkeit, Linearitätsabweichungen zu diagnostizieren, bietet der **Residuenplot**. Dieser stellt die Residuen, also die Abweichungen zwischen realisierten und durch eine lineare Regressionsgerade vorhergesagten Werten, in Abhängigkeit von x dar. Es ergibt sich, im bivariaten Fall, etwa ein um die Neigung der Regressionsachse gedrehtes Streudiagramm. Dieses hat hinsichtlich der visuellen Linearitätsdiagnostik wenig Mehrwert gegenüber dem einfachen Streudiagramm. Im (in diesem Band nicht behandelten) multivariaten Fall jedoch kann die an einer konkreten x-Variable orientierte Residuendarstellung bzw. die Darstellung partieller Residuen [siehe @ohr2010] hilfreich sein.
+
+Das Modell schätzen wir mit `lm()` („linear model“). Die Modellformel `klima_ver ~ alter` liest sich als „klima_ver in Abhängigkeit von alter“: Links der Tilde `~` steht die abhängige Variable (AV) und rechts davon die unabhängige(n) Variable(n) (UV).
+
+```{r}
+#| label: residuenplot
+#| fig-alt: >
+#|   Residuenplot der Abweichungen vom linearen Modell gegen das Alter, mit
+#|   gestrichelter Nulllinie; im mittleren Alter liegen die Residuen im Mittel über, an
+#|   den Rändern unter null.
+#|   x: Alter (UV), y: Residuen
+
+# Lineares Modell schätzen und Residuen extrahieren
+  # fit_lin$model enthält nur die im Modell verwendeten Fälle (ohne NAs)
+  fit_lin          <- lm(klima_ver ~ alter, data = ess8_ch)  # AV ~ UV, Daten: ess8_ch
+  ess_mod          <- fit_lin$model
+  ess_mod$residuen <- resid(fit_lin)
+
+# Residuenplot
+  ggplot(ess_mod, aes(x = alter, y = residuen)) +
+    geom_jitter(alpha = 0.2, size = 2, height = 0.4) +   # height: vertikale Streuung
+    # Referenzlinie bei y = 0: hier trifft das Modell exakt
+    geom_hline(yintercept = 0, linetype = "dashed", color = "gray") +
+    theme_classic() +
+    labs(
+      title   = "Residuenplot zur Regression: Klimaverantwortung ~ Alter",
+      x       = "Alter",
+      y       = "Residuen",
+      caption = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1482 (vollständige Fälle)."
+    )
+```
+
+```{r}
+#| label: buch_abbildung_7_3
+#| eval: false
+#| echo: false
+#| fig-alt: >
+#|   Zweiteilige Abbildung nebeneinander: (a) Streudiagramm mit Jitter und (b) Binned
+#|   Scatterplot derselben Daten. Ein Verlauf ist lediglich im Binned Scatterplot zu
+#|   identifizieren, der grob eine umgekehrt U-förmige Form annimmt.
+#|   x: Alter (UV), y: Klimaverantwortung (AV)
+
+####
+# Reproduktion der Buch-Abbildung (Abb. 7.3):
+# Kombinierte Darstellung von Streudiagramm und Binned Scatterplot
+# nebeneinander mithilfe des Packages patchwork. Wird beim Rendern weder
+# ausgeführt noch angezeigt – dient nur der Reproduktion für das Buch und
+# interessierten Lesenden.
+#
+# Hinweis: benötigt zusätzlich das Package patchwork
+# (install.packages("patchwork") falls nicht vorhanden).
+####
+
+library(patchwork)
+
+# Streudiagramm
+  scatter <- ggplot(ess8_ch, aes(x = alter, y = klima_ver)) +
+               geom_jitter(alpha = 0.2, size = 2) +
+               scale_x_continuous(breaks = seq(20, 90, 10)) +
+               scale_y_continuous(breaks = seq(0, 10, 1)) +
+               theme_classic() +
+               labs(
+                 subtitle = "(a) Streudiagramm (Jitter)",
+                 x        = "Alter",
+                 y        = "(Mittlere) Klimaverantwortung"
+               )
+
+# Binned Scatterplot
+  bins <- ggplot(bin_daten, aes(x = x, y = y)) +
+            geom_point(size = 3) +
+            ylim(4.5, 8.5) +
+            theme_classic() +
+            labs(
+              subtitle = "(b) Binned Scatterplot",
+              x        = "Alter (gruppiert)",
+              y        = ""
+            )
+
+# Kombination (mit patchwork)
+  kombiniert <- scatter + bins
+
+  kombiniert +
+    plot_annotation(
+      title   = "Klimaverantwortung nach Lebensalter",
+      caption = paste0("Daten: ESS8 (2016), Teilstichprobe CH, N = 1482.\n",
+                       "Fragetext: „Ich fühle mich gar nicht (0) – stark (10) ",
+                       "für die Reduktion des Klimawandels verantwortlich.“")
+    ) &
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(size = 16, face = "italic"),
+      axis.title.x  = element_text(size = 14),
+      axis.title.y  = element_text(size = 13)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb7.3.png"),
+         width = 20, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb7.3.eps"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb7.3.pdf"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+
+
+
+### Multigruppenanalyse
+
+Im Rahmen unserer Vorüberlegungen haben wir festgehalten, dass es sich beim Alter und der Klimaverantwortung auch um einen nicht-linearen Zusammenhang handeln könnte, bei dem der Alterseffekt in verschiedenen Bereichen der Altersverteilung unterschiedlich gerichtet ist. **Hierfür bietet zwar das Streudiagramm keinen unmittelbaren Anhaltspunkt, trotzdem ist es im Rahmen der Linearitätsexploration immer sinnvoll, auch analytische Techniken anzuwenden, da auch die beste Visualisierung bestimmte Nuancen der gemeinsamen Verteilung oft verschleiert – zumal der Binned Scatterplot relativ deutlich einen umgekehrt U-förmigen Zusammenhang aufzeigt.**
+
+Zur analytischen Inspektion nutzen wir das Diagnoseinstrument der **Multigruppenanalyse**. Wir vergleichen dafür in getrennten Analysen den Alterseffekt in verschiedenen Bereichen der Altersvariablen. Wie auch die mittelwertbezogene Darstellung im Binsplot beruht die Multigruppenanalyse auf einer Klassierung der unabhängigen Variablen; allerdings werden in der Multigruppenanalyse nicht die Mittelwerte der UV, sondern der Zusammenhang zwischen UV und AV in verschiedenen Wertegruppen der unabhängigen Variablen dargestellt. Als Erstes müssen wir dazu festlegen, bei welchem Wert der Altersvariable wir den Cut setzen bzw. wo wir unseren Datensatz aufteilen. Dazu haben wir verschiedene Möglichkeiten:
+
+- **Theoretische Begründung**: Gibt es einen theoretisch begründeten Altersscheitelpunkt bei der Klimaverantwortung?
+- **Datengetriebene Identifikation**: der Scheitelpunkt – eignet sich nur, wenn er visuell erkennbar ist, was hier nicht der Fall ist
+- **Konvention**:
+  - Mittelwert
+  - Median – Vorteil: dadurch entstehen zwei (etwa) gleich große Gruppen
+  - Quantile – also mehr als zwei Gruppen, dadurch sind feinere Facetten der Zusammenhangsform erkennbar
+
+Für unsere jetzige Analyse nehmen wir den Median. Das heißt: Wir erstellen zwei neue Teildatensätze `ess8_split1` und `ess8_split2`, die nur Merkmalsträger enthalten, welche entweder höchstens das Medianalter haben oder oberhalb des Medians liegen. Das machen wir mit dem bereits bekannten `filter()`-Befehl.
+
+::: {.callout-tip}
+Bei UV, die wenige Skalenpunkte haben (z. B. eine 11er-Skala) oder sehr
+schwerpunktlastig sind (z. B. Bildungsjahre), ist es oft sinnvoll, den
+Median in beide Splits mit einzubeziehen.
+:::
+
+```{r}
+#| label: median_bestimmen
+
+# Median der Altersvariablen bestimmen
+  summary(ess8_ch$alter)                               # Median hier ablesen ...
+  alter_median <- median(ess8_ch$alter, na.rm = TRUE)  # ... oder direkt berechnen
+  alter_median
+```
+
+```{r}
+#| label: teildatensaetze
+
+# Datensatz am Altersmedian in zwei Gruppen teilen (Median in beiden enthalten)
+  ess8_split1 <- filter(ess8_ch, alter <= alter_median)  # erste Lebenshälfte
+  ess8_split2 <- filter(ess8_ch, alter >= alter_median)  # zweite Lebenshälfte
+```
+
+Jetzt können wir zwei separate, altersgruppenspezifische Regressionsmodelle berechnen, die jeweiligen Koeffizienten $b_1$ vergleichen und im Streudiagramm abbilden.
+
+```{r}
+#| label: multigruppenanalyse_modelle
+
+# Zum Vergleich: b1 über den gesamten Wertebereich von x (bereits zuvor geschätzt)
+  summary(fit_lin)
+
+# b1 in der ersten Lebenshälfte
+  fit_split1 <- lm(klima_ver ~ alter, data = ess8_split1)
+  summary(fit_split1)
+
+# b1 in der zweiten Lebenshälfte
+  fit_split2 <- lm(klima_ver ~ alter, data = ess8_split2)
+  summary(fit_split2)
+```
+
+Mit `summary()` erhalten wir den ausführlichen Regressionsoutput, darunter Standardfehler, p-Werte und das R² (`Multiple R-squared`); eine ausführliche Erläuterung aller Bestandteile findet sich im Praxisbeispiel zu Bildung und Migrationswertschätzung.
+
+Im Gesamtmodell ist der Alterskoeffizient mit 0,0005 praktisch null und mit $p = 0{,}876$ weit von jeder Signifikanz entfernt; das R² beträgt 1,654e−05, also 0,0017 %. Genau diesen Befund zeigt die horizontale Regressionsgerade im Streudiagramm. Die beiden Teilmodelle lösen ihn nun auf: Sie weisen deutlich von null verschiedene Koeffizienten mit unterschiedlichem Vorzeichen aus.
+
+Beide Teilmodelle in einer graphischen Darstellung kombiniert:
+
+```{r}
+#| label: multigruppenanalyse_plot
+#| fig-alt: >
+#|   Streudiagramm zur Klimaverantwortung mit gestrichelter Trennlinie beim
+#|   Altersmedian 48 und zwei Regressionsgeraden: ansteigend in der ersten, abfallend
+#|   in der zweiten Lebenshälfte.
+#|   x: Alter (UV), y: Klimaverantwortung (AV)
+
+# Streudiagramm mit zwei gruppenspezifischen Regressionsgeraden
+  ggplot(ess8_ch, aes(x = alter, y = klima_ver)) +
+    geom_jitter(alpha = 0.05, size = 2) +
+    geom_smooth(method = "lm", se = FALSE, linewidth = 1.3,
+                color = "blue", data = ess8_split1) +
+    geom_smooth(method = "lm", se = FALSE, linewidth = 1.3,
+                color = "red",  data = ess8_split2) +
+    scale_x_continuous(breaks = seq(15, 100, 5)) +
+    scale_y_continuous(breaks = seq(0, 10, 1)) +
+    # Trennlinie zwischen den beiden Gruppen (Median = 48)
+    geom_vline(xintercept = alter_median, linetype = "dashed", color = "black") +
+    annotate("text", x = 30, y = 5.5,  # Label b1, erste Lebenshälfte
+             label = expression(b[1]^{"x" <= 48} == "0,028"),
+             size = 7, color = "blue") +
+    annotate("text", x = 70, y = 5.5,  # Label b1, zweite Lebenshälfte
+             label = expression(b[1]^{"x" >= 48} == -"0,04"),
+             size = 7, color = "red") +
+    theme_bw() +                       # Design: u. a. mit grauen Gitterlinien
+    labs(
+      title    = "Klimaverantwortung nach Alter",
+      subtitle = paste("Ich fühle mich gar nicht (0) – sehr stark (10)",
+                       "verantwortlich dafür, den Klimawandel zu reduzieren"),
+      x        = "Alter",
+      y        = "Klimaverantwortung",
+      caption  = paste("Daten: ESS8 (2016), Teilstichprobe CH, N = 1482.",
+                       "Split am Altersmedian (48).")
+    ) +
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(face = "italic"),
+      axis.title.x  = element_text(size = 16),
+      axis.title.y  = element_text(size = 16),
+      axis.text.x   = element_text(size = 14),
+      axis.text.y   = element_text(size = 14)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb7.4.png"),
+         width = 20, height = 12, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb7.4.eps"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb7.4.pdf"),
+         width = 20, height = 12, units = "cm",
+         device = cairo_pdf)
+```
+
+Vergleichen wir die Regressionskoeffizienten der beiden Teilgruppen, so bemerken wir: Das Vorzeichen der (statistisch signifikanten) Koeffizienten unterscheidet sich zwischen den beiden Altersintervallen. Der Zusammenhang zwischen Alter und Klimaverantwortung ist positiv in der ersten Hälfte der Altersverteilung und negativ in der zweiten Hälfte der Altersverteilung. Im Mittel steigt in der ersten Lebenshälfte die Klimaverantwortung alle 10 Jahre um mehr als einen Viertel Skalenpunkt, in der zweiten Lebenshälfte sinkt sie dann alle 10 Jahre im Mittel um fast einen halben Skalenpunkt (selbst nach sehr strengem inferenzstatistischem Kriterium – beide Koeffizienten sind jeweils signifikant in unterschiedliche Richtungen – wäre die substanzielle Linearitätsabweichung hier indiziert). Dieser Befund deutet darauf hin, dass es zwischen dem Alter und der Klimaverantwortung sehr wohl einen Zusammenhang gibt. Es handelt sich dabei allerdings um einen nicht-linearen Zusammenhang. Dieser scheint zudem substanzieller Natur zu sein, daher sollten wir ihn bei der regressionsbasierten Modellierung des Zusammenhangs berücksichtigen, denn: Das grundlegende Wesen des Zusammenhangs geht bei linearer Modellierung, die zwar korrekt, aber nicht treffend, keinen durchschnittlichen Anstieg der Klimaverantwortung bei zunehmendem Alter aufweist, komplett verloren.
+
+
+## Modellierung der Linearitätsabweichung
+
+Wird eine Abweichung von der Linearität diagnostiziert und für relevant befunden, gibt es im Rahmen der Regressionsanalyse mehrere spezifische Analyseoptionen. Neben der Multigruppenanalyse (die zugleich Diagnose- wie auch Modellierungstool ist) gehören die intrinsische Linearisierung durch Quadrierung oder Logarithmierung zu den prominentesten Varianten.
+
+Wir entscheiden uns in diesem Fall für eine **Quadrierung**, weil wir uns aus theoretischen Überlegungen einen umgekehrt U-förmigen Zusammenhang vorstellen können. Diese Entscheidung ist zudem durch die analytische Inspektion per Multigruppenanalyse gut abgestützt.
+
+### Regression mit quadriertem Term
+
+Wir erstellen zunächst in unserem Datensatz eine neue Variable mit dem quadrierten Alter und berechnen dann das Regressionsmodell.
+
+```{r}
+#| label: quadratisches_modell_manuell
+
+# Quadriertes Alter als neue Variable im Datensatz anlegen
+  ess8_ch$alter_sqr <- ess8_ch$alter^2
+
+# Regression mit linearem und quadriertem Term
+  fit_sqr <- lm(klima_ver ~ alter + alter_sqr, data = ess8_ch)
+  summary(fit_sqr)
+```
+
+Anstatt extra eine neue quadrierte Variable zu generieren, können wir auch im `lm()`-Befehl automatisch eine entsprechende Variable anlegen und integrieren lassen. Dazu verwenden wir die Funktion `I()`, die R signalisiert, dass der Inhalt als arithmetischer Ausdruck und nicht als Formel-Syntax interpretiert werden soll.
+
+```{r}
+#| label: quadratisches_modell_I
+
+# Quadratische Regressionsanalyse mit I(alter^2)
+  fit_sqr_formel <- lm(klima_ver ~ alter + I(alter^2), data = ess8_ch)
+  summary(fit_sqr_formel)
+```
+
+::: {.callout-note}
+Die Funktion `I()` (für „as is“) ist nötig, weil `^` innerhalb einer Formel eine spezielle Bedeutung hat (Interaktionen bis zur angegebenen Ordnung). Nur mit `I()` wird `alter^2` wie hier gewünscht als quadriertes Alter interpretiert.
+:::
+
+Beide Modelle sind identisch, mit dem einzigen Unterschied, ob die quadrierte Variable im Datensatz gespeichert ist oder nur im Modell selbst.
+
+### Graphische Darstellung der Regressionskurve
+
+Die quadratische Regressionskurve können wir auch graphisch leicht darstellen. Hierfür fügen wir dem `ggplot()`-Aufruf ein `geom_smooth()` mit der Spezifikation `formula = y ~ poly(x, 2)` hinzu – dies weist `ggplot` an, statt einer Geraden ein Polynom zweiten Grades zu schätzen.
+
+```{r}
+#| label: quadratische_regressionskurve
+#| fig-alt: >
+#|   Streudiagramm mit eingezeichneter quadratischer Kurve, die umgekehrt U-förmig
+#|   verläuft, und der geschätzten Regressionsgleichung als Beschriftung.
+#|   x: Alter (UV), y: Klimaverantwortung (AV)
+
+# Streudiagramm mit quadratischer Näherungskurve
+  ggplot(ess8_ch, aes(x = alter, y = klima_ver)) +
+    geom_jitter(alpha = 0.1, size = 2) +
+    geom_smooth(
+      method    = "lm",
+      formula   = y ~ poly(x, 2),   # Polynom 2. Grades statt Gerade
+      se        = FALSE,
+      color     = "black",
+      linewidth = 1.3
+    ) +
+    scale_x_continuous(breaks = seq(20, 90, 10)) +
+    scale_y_continuous(breaks = seq(0, 10, 1)) +
+    annotate("text", x = 38, y = 4,   # Label mit geschätzter Regressionsgleichung
+             label    = expression(hat(y) == "4,8" + "0,1" * x - "0,001" * x^2),
+             hjust    = 0,
+             size     = 7) +
+    theme_bw() +
+    labs(
+      title    = "Klimaverantwortung nach Alter",
+      subtitle = "Streudiagramm mit bestmöglicher quadratischer Kurve",
+      x        = "Alter",
+      y        = "Klimaverantwortung",
+      caption  = "Daten: ESS8 (2016), Teilstichprobe CH, N = 1482."
+    ) +
+    theme(
+      plot.title    = element_text(size = 20),
+      plot.subtitle = element_text(face = "italic"),
+      axis.title.x  = element_text(size = 16),
+      axis.title.y  = element_text(size = 16),
+      axis.text.x   = element_text(size = 14),
+      axis.text.y   = element_text(size = 14)
+    )
+
+# Grafik exportieren
+  ggsave(filename = here("Abbildungen", "Abb7.6.png"),
+         width = 20, height = 14, dpi = 500, units = "cm")
+  ggsave(filename = here("Abbildungen", "Abb7.6.eps"),
+         width = 20, height = 14, units = "cm",
+         device = cairo_ps, fallback_resolution = 600)
+  ggsave(filename = here("Abbildungen", "Abb7.6.pdf"),
+         width = 20, height = 14, units = "cm",
+         device = cairo_pdf)
+```
+
+Auf Grundlage der Koeffizienten und der Grafik können wir Aussagen über den Zusammenhang treffen:
+
+- Der Befund eines nicht-linearen Zusammenhangs erhärtet sich: Der Koeffizient des quadrierten Terms ist signifikant von 0 verschieden, das R² der quadratischen Funktion ist substanziell gegenüber der linearen erhöht: Das Modell `fit_sqr` erklärt 2,75 % der gesamten Varianz der Klimaverantwortung, während das lineare Modell `fit_lin` mit einem R² von 0,0017 % praktisch keine Varianz erklärt. Insofern hat das Modell mit quadriertem Term eine deutlich bessere Vorhersagekraft. Wir können also davon ausgehen, dass dieses Modell den vorliegenden Zusammenhang besser beschreibt. *Allgemein gilt: Das R² kann auch in vergleichender Perspektive als Linearitätsdiagnosetool eingesetzt werden.*
+- Der negative Koeffizient der quadrierten Altersvariable verweist auf eine umgekehrt U-förmige Schätzkurve.
+- Darüber hinaus sind die Koeffizienten der quadratischen Regression aufgrund der komplexen Einbindung der unabhängigen Variable (*Quadrierung*, *Verwebung der beiden Terme*) grundsätzlich nicht sinnvoll interpretierbar. So ist durch Inklusion des quadrierten Terms der eindeutige Interpretationsbezug einer bestimmten Altersveränderung gesprengt, bzw. die bei *Altersanstieg um ein Jahr* durch den Koeffizienten −0,001 ausgelöste Vorhersageveränderung vom *Niveau der Altersveränderung* abhängig: Steigt das Alter um ein Jahr von 20 auf 21, drückt der Koeffizient des quadratischen Terms die Auswirkungen einer Veränderung um 41 Einheiten aus (441 − 400); steigt es von 30 auf 31, die einer Veränderung um 61 Einheiten (961 − 900). Diese Interpretationsproblematik wird schnell durch Ausklammern der beiden Altersterme nach $Alter \cdot (0{,}1 - 0{,}001 \cdot Alter)$ deutlich: Der Alterskoeffizient ist *selbst* eine Funktion des Alters, die mit einer bestimmten Altersveränderung verbundene Veränderung der AV ist also nicht konstant, sondern abhängig vom Altersniveau bzw. dem Ausgangsalterspunkt der Veränderung. Die aus der multivariaten Datenanalyse bekannte ceteris-paribus-Interpretationsschablone greift hier inhaltlich nicht, da es einen logischen Widerspruch bedeutet, eine Veränderung des Alters unter gleichzeitiger Konstanthaltung des (quadratischen) Alters anzunehmen.
+
+::: {.callout-tip}
+Hätten wir uns stattdessen für die Logarithmierung entschieden, so könnten wir einen logarithmischen Zusammenhang mit `formula = y ~ log(x)` statt `formula = y ~ poly(x, 2)` visualisieren.
+:::
+
+### Interpretationsstrategien
+
+#### Scheitelpunkt der Parabel bestimmen
+
+Um die Eigenschaften der quadratischen Regressionskurve zu beschreiben, können wir den **Scheitelpunkt der Parabel** bestimmen. Wir definieren dazu im ersten Schritt eine Funktion anhand der Regressionsgleichung:
+
+```{r}
+#| label: scheitelpunkt_funktion
+
+# Variante 1: Regressionsgleichung mit gerundeten Koeffizienten (wie im Buch)
+  alter_funktion <- function(x) {4.80 + 0.1 * x - 0.001 * x^2}
+
+# Variante 2: Regressionsgleichung mit exakten Koeffizienten aus dem Modell
+  # coef() extrahiert die Koeffizienten: b[1] Konstante, b[2] alter, b[3] alter^2
+  b <- coef(fit_sqr_formel)
+  alter_funktion_exakt <- function(x) {b[1] + b[2] * x + b[3] * x^2}
+```
+
+Diese Funktion können wir von Hand ableiten, gleich Null setzen und nach x auflösen ($f'(x) = 0{,}1 - 0{,}002 \cdot x = 0 \to x = 50$), oder automatisiert in R mittels des `optimize()`-Befehls.
+
+::: {.callout-important}
+Bei `optimize()` müssen Sie immer einen Bereich mit dem Argument `interval` bestimmen, in dem der Scheitelpunkt gesucht werden soll. Wählen Sie jeweils einen Bereich, von dem Sie sicher sind, dass er den Scheitelpunkt enthält. Wichtig ist auch, dass korrekt angegeben wird, ob ein Maximum (`maximum = TRUE`) oder ein Minimum (`maximum = FALSE`) gesucht werden soll.
+:::
+
+```{r}
+#| label: scheitelpunkt_optimize
+
+# Maximum der Funktion im Wertebereich [15; 95] des Alters bestimmen
+  optimize(alter_funktion,       interval = c(15, 95), maximum = TRUE)  # Gerundet
+  optimize(alter_funktion_exakt, interval = c(15, 95), maximum = TRUE)  # Exakt
+```
+
+Mit den exakten Koeffizienten liegt der Scheitelpunkt bei **48,7 Jahren** – der Einfachheit halber fahren wir hier (wie im Buch) jedoch mit den gerundeten Koeffizienten und dem Scheitelpunkt **50** fort: 50-jährige Personen verspüren im Mittel also die größte Verantwortung gegenüber dem Klima.
+
+::: {.callout-note}
+Die beiden Varianten unterscheiden sich um etwas mehr als ein Jahr, obwohl sich der Koeffizient des quadratischen Terms erst ab der fünften Nachkommastelle unterscheidet. Der Grund: Der Scheitelpunkt einer Parabel lässt sich berechnen mit $-b_1 / (2 \cdot b_2)$ – hier eine Division durch eine sehr kleine Zahl. Eine Rundung von −0,001024 auf −0,001 verschiebt den Scheitelpunkt daher merklich. Für die inhaltliche Interpretation ist es in diesem Fall unerheblich (die Kurve ist in diesem Bereich sehr flach), für die exakte Berechnung sollte man aber immer mit den ungerundeten Modellkoeffizienten arbeiten.
+:::
+
+
+#### Vorhersagen mit `ggpredict()`
+
+Die Form des Zusammenhangs können wir zudem über geschickt ausgewählte Vorhersagen zugänglich machen. Diese können wiederum auch nochmals helfen, die Bedeutung der quadratischen Modellierung im Vergleich zur linearen zu verdeutlichen. Ausgehend vom Scheitelpunkt sowie von ein paar aussagekräftigen und relevanten Altersstufen lässt sich vorhersagebasiert ein guter Eindruck von der Form des Zusammenhangs sowie der Effektgröße vermitteln.
+
+::: {.callout-warning}
+Die `ggpredict()`-Funktion bezieht nur dann beide Terme des Modells (Alter und Alter²) automatisch in die altersbezogene Vorhersage mit ein, wenn der quadratische Term im Rahmen des `lm()`-Befehls mit `I(alter^2)` erzeugt wurde. Wurde die quadrierte Variable stattdessen manuell im Datensatz angelegt (`alter_sqr`), betrachtet `ggpredict()` die beiden Terme als unabhängig und hält den quadratischen Term folglich bei allen Vorhersagen konstant.
+:::
+
+```{r}
+#| label: vorhersagen_ggpredict
+
+# Vorhersagen für ausgewählte Alterswerte
+  ggpredict(fit_sqr_formel, terms = "alter[20, 35, 50, 65, 80]")
+
+# Standardabweichung der Klimaverantwortung zur Einordnung der Effektgrößen
+  sd(ess8_ch$klima_ver, na.rm = TRUE)
+```
+
+Der quadratische Fit sagt das Maximum der Klimaverantwortung für 50-jährige Personen voraus und eine um fast einen Skalenpunkt (bzw. mehr als 0,3 Standardabweichungseinheiten) geringere Klimaverantwortung an den Rändern der Altersverteilung. Obgleich der Verantwortungsanstieg also bis zum 50. Lebensjahr im Mittel stetig positiv ist, ist er im jungen Erwachsenenleben (Anstieg um zwei Drittel Skalenpunkte zwischen 20 und 35) deutlich stärker ausgebildet als im mittleren Alter (Anstieg um weniger als einen Fünftel Skalenpunkt zwischen 35 und 50). Auf der anderen Seite der Verteilung gilt dies umgekehrt. Ausweislich des quadratischen Regressionsfits zeigt sich also ein relativ hohes und stabiles Plateau der Klimaverantwortung in der Lebensmitte (35–65), gerahmt von einem fulminanten Auf- und Abstieg in den frühen und späten Lebensphasen.
+
+#### Vergleich linearer und quadratischer Regression
+
+Zuletzt vergleichen wir noch die R² von linearer und quadratischer Regression:
+
+```{r}
+#| label: r_quadrat_vergleich
+
+# R² beider Modelle vergleichen
+  summary(fit_lin)         # Lineares Modell
+  summary(fit_sqr_formel)  # Quadratisches Modell
+```
+
+Das R² der quadratischen Regression ist deutlich größer als das der linearen und validiert somit zusätzlich die quadratische Regression in diesem Fall als angemessen.
+
+
+## Referenzen {.unnumbered}
+
+::: {#refs}
+:::

@@ -1,0 +1,66 @@
+project:
+  type: website
+  # Die fertige Webseite landet im Ordner docs/. GitHub Pages liefert sie
+  # direkt aus diesem Ordner aus (Settings -> Pages -> Branch main, /docs).
+  output-dir: docs
+  # Nur diese Dateien werden gerendert (README-Dateien und Hilfsskripte nicht)
+  render:
+    - index.qmd
+    - "01_Beispielanwendungen/*.qmd"
+    - "02_Illustrationen/*.qmd"
+  # .nojekyll verhindert, dass GitHub die Seite zusätzlich mit Jekyll verarbeitet
+  resources:
+    - .nojekyll
+
+website:
+  title: "Bivariate Regression und Korrelation"
+  description: "R-Code zu den Praxisbeispielen und Abbildungen des Bandes"
+  site-url: https://sn-code-inside.github.io/bivariate-regression/
+  repo-url: https://github.com/sn-code-inside/bivariate-regression
+  repo-branch: main
+  # Link "Quellcode anzeigen" (zur .qmd-Datei auf GitHub) auf jeder Seite
+  repo-actions: [source]
+  search: true
+  navbar:
+    right:
+      - icon: download
+        href: https://github.com/sn-code-inside/bivariate-regression/archive/refs/heads/main.zip
+        aria-label: Projekt als ZIP-Datei herunterladen
+      - icon: github
+        href: https://github.com/sn-code-inside/bivariate-regression
+        aria-label: Repository auf GitHub
+  # Seitenleiste: die Einträge übernehmen den Titel der jeweiligen .qmd-Datei
+  sidebar:
+    style: docked
+    contents:
+      - text: "Startseite"
+        href: index.qmd
+      - section: "Praxisbeispiele mit Kursdaten"
+        contents:
+          - 01_Beispielanwendungen/polpos_age_kurs.qmd
+          - 01_Beispielanwendungen/lifesat_lifesat_kurs_r2.qmd
+      - section: "Praxisbeispiele mit ESS-Daten"
+        contents:
+          - 01_Beispielanwendungen/mig_bild_ess.qmd
+          - 01_Beispielanwendungen/statusvater_sohn_ess_r2.qmd
+          - 01_Beispielanwendungen/klima_alter_ess_nonlin.qmd
+          - 01_Beispielanwendungen/polintr_educ_log.qmd
+      - section: "Illustrationen"
+        contents:
+          - 02_Illustrationen/simulationen.qmd
+          - 02_Illustrationen/illustrationen_daten.qmd
+  page-footer:
+    left: "Begleitmaterial zum Band *Bivariate Regression und Korrelation* (Springer VS)"
+    right: "Erstellt mit [Quarto](https://quarto.org)"
+
+# Gilt für alle Seiten; die einzelnen .qmd-Dateien ergänzen eigene Einstellungen
+format:
+  html:
+    theme: cosmo
+
+lang: de
+bibliography:
+  - Referenzen/ref_packages.bib
+  - Referenzen/literatur.bib
+csl: Referenzen/apa.csl
+link-citations: true
